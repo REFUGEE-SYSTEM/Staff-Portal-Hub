@@ -1,0 +1,148 @@
+
+/* ==========================================
+   UGANDA GEOGRAPHICAL BACKGROUND
+   Dedicated background layer
+   ========================================== */
+
+html, body, #root {
+  min-height: 100%;
+  background-color: #090a09 !important;
+}
+
+#root {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+}
+
+/* Visible repeated Uganda map watermark */
+#root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.17;
+
+  background-image:
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg');
+
+  background-repeat: no-repeat;
+
+  background-position:
+    3% 18%,
+    96% 18%,
+    5% 83%,
+    95% 82%,
+    50% 96%;
+
+  background-size:
+    150px,
+    175px,
+    130px,
+    145px,
+    100px;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+/* Geographical connection routes and map nodes */
+#root::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.22;
+
+  background-image:
+    radial-gradient(circle, #e8bc1e 1.5px, transparent 2px),
+    radial-gradient(circle, #e8bc1e 1.5px, transparent 2px),
+    radial-gradient(circle, #e8bc1e 1.5px, transparent 2px),
+    linear-gradient(28deg, transparent 49.8%, rgba(232,188,30,.35) 50%, transparent 50.2%),
+    linear-gradient(-25deg, transparent 49.8%, rgba(232,188,30,.25) 50%, transparent 50.2%);
+
+  background-size:
+    180px 180px,
+    240px 240px,
+    300px 300px,
+    480px 330px,
+    540px 400px;
+
+  background-position:
+    12% 20%,
+    85% 28%,
+    18% 78%,
+    10% 20%,
+    90% 75%;
+
+  background-repeat: no-repeat;
+}
+
+/* All portal content remains above the background */
+#root > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Large Uganda map watermark in the hero */
+.welcome-panel::after {
+  display: block !important;
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6%;
+  transform: translateY(-50%);
+  width: 175px;
+  height: 85%;
+  z-index: 1;
+  pointer-events: none;
+
+  background: url('/images/uganda-outline.svg') center / contain no-repeat;
+
+  opacity: 0.24;
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Preserve card readability */
+.application-card {
+  background: rgba(24, 24, 19, 0.96) !important;
+}
+
+@media (max-width: 600px) {
+  #root::before {
+    opacity: 0.11;
+    background-size: 75px, 85px, 65px, 75px, 50px;
+  }
+
+  #root::after {
+    opacity: 0.12;
+  }
+
+  .welcome-panel::after {
+    width: 90px;
+    opacity: 0.17;
+  }
+}
+

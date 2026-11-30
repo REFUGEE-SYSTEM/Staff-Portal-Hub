@@ -1,0 +1,209 @@
+:root {
+  color-scheme: light;
+  --primary-blue: #164A8A;
+  --secondary-blue: #2878D0;
+  --light-blue: #EAF3FF;
+  --page-blue: #F1F6FD;
+  --border-blue: #B9D2F0;
+  --text-dark: #173456;
+}
+
+html, body, #root {
+  min-height: 100%;
+  background: #EAF2FC !important;
+  color: var(--text-dark) !important;
+}
+
+body {
+  color-scheme: light !important;
+}
+
+/* Main page background */
+#root {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, #EAF3FF, #DCEBFA) !important;
+}
+
+/* Header */
+header, .site-header {
+  background: #FFFFFF !important;
+  color: var(--primary-blue) !important;
+  border-color: var(--border-blue) !important;
+}
+
+/* Welcome section */
+.welcome-panel {
+  background: linear-gradient(120deg, #FFFFFF, #DCEBFA) !important;
+  color: var(--primary-blue) !important;
+  border: 1px solid var(--border-blue) !important;
+  box-shadow: 0 8px 24px rgba(22, 74, 138, .08) !important;
+}
+
+/* Headings */
+h1, h2, h3, h4 {
+  color: var(--primary-blue) !important;
+}
+
+/* Application cards */
+.application-card {
+  background: #FFFFFF !important;
+  color: var(--primary-blue) !important;
+  border: 1px solid var(--border-blue) !important;
+  box-shadow: 0 8px 22px rgba(22, 74, 138, .09) !important;
+}
+
+.application-card:hover {
+  background: #F4F8FF !important;
+  border-color: var(--secondary-blue) !important;
+  box-shadow: 0 12px 28px rgba(22, 74, 138, .15) !important;
+}
+
+/* Card text */
+.application-card h3,
+.application-card p,
+.application-card span {
+  color: var(--primary-blue) !important;
+}
+
+/* Icons */
+.application-card svg,
+header svg {
+  color: var(--secondary-blue) !important;
+  stroke: currentColor !important;
+}
+
+/* Icon backgrounds */
+.application-card [class*="icon"],
+.application-card [class*="Icon"] {
+  color: var(--secondary-blue) !important;
+  background-color: #EAF3FF !important;
+  border-color: var(--border-blue) !important;
+}
+
+/* Remove gold accent colours */
+.application-card::before,
+.application-card::after,
+.welcome-panel::before,
+.welcome-panel::after {
+  border-color: var(--secondary-blue) !important;
+}
+
+/* Footer */
+footer {
+  color: var(--primary-blue) !important;
+  border-color: var(--border-blue) !important;
+}
+
+/* General separators */
+hr, .divider {
+  border-color: var(--border-blue) !important;
+}
+
+/* Uganda map */
+#root::before {
+  filter: brightness(0) saturate(100%)
+    invert(29%) sepia(40%) saturate(1400%)
+    hue-rotate(181deg) brightness(90%) contrast(95%) !important;
+  opacity: 0.14 !important;
+}
+
+/* Buttons and links */
+button, a {
+  accent-color: var(--secondary-blue);
+}
+
+button {
+  border-color: var(--border-blue);
+}
+
+/* FORCE THE ENTIRE PORTAL TO WHITE AND BLUE */
+
+html, body, #root {
+  background: #EAF3FF !important;
+  background-image: none !important;
+  color: #174A83 !important;
+}
+
+/* Main application surfaces */
+#root > div,
+main,
+.main-content,
+.home-page,
+.app,
+.app-container,
+.page-container {
+  background: #EAF3FF !important;
+  background-image: none !important;
+  color: #174A83 !important;
+}
+
+/* Main portal content */
+.welcome-panel {
+  background: linear-gradient(120deg, #FFFFFF, #DCEBFA) !important;
+  background-image: linear-gradient(120deg, #FFFFFF, #DCEBFA) !important;
+  color: #174A83 !important;
+}
+
+/* Remove decorative dark overlays */
+#root::after,
+main::before,
+main::after,
+.welcome-panel::before,
+.welcome-panel::after {
+  display: none !important;
+  background: none !important;
+}
+
+/* Remove the large welcome title and section heading */
+.welcome-panel h1,
+.welcome-panel h2,
+.welcome-panel h3,
+.welcome-panel p,
+.welcome-panel .eyebrow,
+.welcome-panel .subtitle {
+  display: none !important;
+}
+
+/* Remove gold/yellow accents */
+* {
+  --primary-gold: #2878D0 !important;
+  --gold: #2878D0 !important;
+  --accent-color: #2878D0 !important;
+}
+
+/* White application cards */
+.application-card {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  border: 1px solid #B9D2F0 !important;
+  color: #174A83 !important;
+}
+
+/* Blue text and icons */
+.application-card *,
+header *,
+footer * {
+  color: #174A83 !important;
+}
+
+/* Blue icon outlines */
+.application-card svg,
+header svg {
+  stroke: #2878D0 !important;
+}
+
+/* Header and footer */
+header, .site-header, footer {
+  background: #FFFFFF !important;
+  background-image: none !important;
+  border-color: #B9D2F0 !important;
+}
+
+/* Blue Uganda map */
+#root::before {
+  opacity: 0.10 !important;
+  filter: brightness(0) saturate(100%)
+    invert(29%) sepia(40%) saturate(1400%)
+    hue-rotate(181deg) brightness(90%) contrast(95%) !important;
+}

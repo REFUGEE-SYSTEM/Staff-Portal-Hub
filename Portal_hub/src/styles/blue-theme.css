@@ -1,0 +1,554 @@
+:root {
+  color-scheme: light;
+  --navy: #123F83;
+  --blue: #1764C0;
+  --page: #F7FAFE;
+  --border: #DCE8F6;
+}
+
+html, body, #root {
+  margin: 0;
+  min-height: 100%;
+  background: #F7FAFE !important;
+  color: #173456 !important;
+  color-scheme: light !important;
+}
+
+body {
+  min-width: 320px;
+  background-image: none !important;
+}
+
+/* Main portal */
+.portal-shell {
+  min-height: 100vh;
+  max-width: 1600px;
+  margin: auto;
+  padding: 0 clamp(18px, 5vw, 70px);
+  display: flex;
+  flex-direction: column;
+  background: #F7FAFE !important;
+  position: relative;
+}
+
+/* Header */
+.portal-header {
+  min-height: 82px !important;
+  background: #FFFFFF !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--navy) !important;
+}
+
+.brand-emblem {
+  background: #EFF6FF !important;
+  border: 1px solid #C9DDF7 !important;
+  color: var(--blue) !important;
+}
+
+.brand-title,
+.brand-subtitle,
+.country-mark,
+.country-mark svg {
+  color: var(--navy) !important;
+}
+
+/* Main content */
+.portal-main {
+  flex: 1;
+  padding: 30px 0 45px !important;
+  background: transparent !important;
+}
+
+/* Photo welcome banner */
+.welcome-panel {
+  position: relative;
+  min-height: 205px !important;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: none !important;
+  border-radius: 20px !important;
+  background: linear-gradient(115deg, #123D9B, #087B91) !important;
+  box-shadow: 0 12px 30px rgba(18, 63, 131, .17) !important;
+}
+
+.welcome-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-position: center;
+  background-size: cover;
+  opacity: .32;
+}
+
+.welcome-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    110deg,
+    rgba(12, 52, 157, .96),
+    rgba(15, 94, 157, .88),
+    rgba(0, 116, 119, .82)
+  );
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 35px 20px;
+}
+
+.eyebrow {
+  color: #EAF4FF !important;
+  font-size: 12px !important;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.welcome-content h1 {
+  color: #FFFFFF !important;
+  font-family: Manrope, sans-serif;
+  font-size: clamp(27px, 4vw, 43px) !important;
+  line-height: 1.2;
+  margin: 12px 0 8px !important;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+
+.welcome-content h1 em {
+  color: #FFFFFF !important;
+}
+
+.welcome-description {
+  color: #E6F1FF !important;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Application area */
+.applications-section {
+  padding-top: 36px !important;
+}
+
+.section-heading {
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 25px !important;
+  color: var(--navy) !important;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+
+.section-line {
+  width: 32px;
+  height: 2px;
+  background: #B8D1F0 !important;
+}
+
+/* Five circular application icons */
+.applications-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 22px !important;
+  max-width: 950px;
+  margin: 0 auto;
+  background: transparent !important;
+}
+
+.application-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 145px !important;
+  padding: 10px !important;
+  border: none !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: transform .2s ease !important;
+}
+
+.application-card:hover {
+  background: transparent !important;
+  transform: translateY(-6px);
+  box-shadow: none !important;
+}
+
+.application-card .application-icon {
+  width: 76px !important;
+  height: 76px !important;
+  flex-shrink: 0;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  border: 5px solid #FFFFFF !important;
+  border-radius: 50% !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 16px rgba(20, 60, 110, .14);
+}
+
+.application-card:nth-child(1) .application-icon {
+  background: #12B9A7 !important;
+}
+
+.application-card:nth-child(2) .application-icon {
+  background: #E99A26 !important;
+}
+
+.application-card:nth-child(3) .application-icon {
+  background: #6575DF !important;
+}
+
+.application-card:nth-child(4) .application-icon {
+  background: #36A98A !important;
+}
+
+.application-card:nth-child(5) .application-icon {
+  background: #2878D0 !important;
+}
+
+.application-card .application-icon svg {
+  width: 34px !important;
+  height: 34px !important;
+  color: #FFFFFF !important;
+  stroke: #FFFFFF !important;
+}
+
+.application-card .application-title {
+  display: block !important;
+  color: #243B59 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  text-align: center;
+}
+
+/* Remove old decorative elements */
+.card-corner,
+.uganda-map,
+#root::before,
+#root::after,
+body::before,
+body::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Footer */
+.portal-footer {
+  min-height: 55px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: transparent !important;
+  border-top: 1px solid var(--border) !important;
+  color: #52708F !important;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.portal-footer span {
+  width: 5px;
+  height: 5px;
+  margin: 0 9px;
+  border-radius: 50%;
+  background: #2878D0;
+}
+
+@media (max-width: 700px) {
+  .applications-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .welcome-panel {
+    min-height: 180px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .applications-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Light-blue background image */
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  background-color: #EAF4FF !important;
+  background-image: url('/images/a_clean_minimal_light_blue_abstract_background_fo%20copy.png') !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-attachment: fixed !important;
+}
+
+.portal-shell,
+.portal-main {
+  background: transparent !important;
+}
+
+/* USE LIGHT BLUE IMAGE THROUGHOUT PORTAL */
+
+html, body, #root {
+  min-height: 100vh !important;
+  background: #EAF4FF !important;
+}
+
+.portal-shell {
+  min-height: 100vh !important;
+  background:
+    url("/images/light-blue-background.png")
+    center center / cover fixed no-repeat !important;
+}
+
+.portal-header,
+.portal-main,
+.portal-footer {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+
+/* Refugee banner - use the existing uploaded image */
+.welcome-panel {
+  background-image: url('/images/Refugee%20Camp%20Banner%20with%20Uganda%20Ribbon.png') !important;
+  background-position: center center !important;
+  background-size: cover !important;
+  background-repeat: no-repeat !important;
+}
+
+.welcome-image,
+.welcome-shade {
+  display: none !important;
+}
+
+/* ==========================================
+   REFINED UGANDA REFUGEE PORTAL HEADER
+   ========================================== */
+
+/* Main welcome banner */
+.welcome-panel {
+  width: 100% !important;
+  min-height: clamp(260px, 25vw, 330px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+
+  background-image:
+    url('/images/Refugee%20Camp%20Banner%20with%20Uganda%20Ribbon.png') !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+
+  border: none !important;
+  border-radius: 22px !important;
+  box-shadow: 0 12px 28px rgba(20, 65, 130, .15) !important;
+}
+
+/* Remove old image overlays */
+.welcome-image,
+.welcome-shade {
+  display: none !important;
+}
+
+/* Text stays on the clear blue left side */
+.welcome-content {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 60% !important;
+  max-width: 700px !important;
+  padding: 35px clamp(25px, 4vw, 60px) !important;
+  margin: 0 !important;
+  text-align: left !important;
+  align-self: center !important;
+}
+
+/* Welcome eyebrow */
+.welcome-content .eyebrow {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 15px !important;
+  color: #FFFFFF !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: .2em !important;
+  margin-bottom: 15px !important;
+}
+
+.welcome-accent {
+  display: inline-block !important;
+  width: 48px !important;
+  height: 3px !important;
+  background: #F4D21C !important;
+  border-radius: 3px !important;
+}
+
+/* Main heading */
+.welcome-content h1 {
+  max-width: 650px !important;
+  margin: 0 0 14px !important;
+  color: #FFFFFF !important;
+  font-family: Manrope, sans-serif !important;
+  font-size: clamp(27px, 3.3vw, 45px) !important;
+  font-weight: 800 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -.035em !important;
+  text-align: left !important;
+  text-shadow: 0 2px 8px rgba(0, 25, 75, .18) !important;
+}
+
+/* Subtitle */
+.welcome-description {
+  margin: 0 !important;
+  color: #F1F7FF !important;
+  font-size: clamp(13px, 1.35vw, 18px) !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  text-align: left !important;
+}
+
+.welcome-description span {
+  padding: 0 5px;
+}
+
+/* Clean top navigation */
+.portal-header {
+  min-height: 82px !important;
+  padding: 0 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: rgba(255, 255, 255, .96) !important;
+  border-bottom: 1px solid #D8E7F8 !important;
+}
+
+.brand-lockup {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+.brand-emblem {
+  width: 46px !important;
+  height: 46px !important;
+  display: grid !important;
+  place-items: center !important;
+  background: #EFF6FF !important;
+  border: 1px solid #C8DCF5 !important;
+  border-radius: 12px !important;
+  color: #1764C0 !important;
+}
+
+.brand-title {
+  color: #123F83 !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: .12em !important;
+  line-height: 1.5 !important;
+}
+
+.brand-subtitle {
+  margin-top: 4px !important;
+  color: #2878D0 !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .25em !important;
+}
+
+.country-mark {
+  color: #123F83 !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: .13em !important;
+}
+
+.country-mark svg {
+  color: #2878D0 !important;
+}
+
+/* Banner and navigation on smaller screens */
+@media (max-width: 700px) {
+  .welcome-panel {
+    min-height: 235px !important;
+    background-position: 58% center !important;
+  }
+
+  .welcome-content {
+    width: 72% !important;
+    padding: 22px !important;
+  }
+
+  .welcome-content h1 {
+    font-size: clamp(23px, 5vw, 32px) !important;
+  }
+
+  .brand-title {
+    font-size: 10px !important;
+  }
+}
+
+/* REMOVE WHITE FRAME AND GAPS AROUND HERO BANNER */
+
+.welcome-panel {
+  width: 100% !important;
+  min-height: 330px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+
+  border: 0 !important;
+  outline: 0 !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+
+  background-color: #073B98 !important;
+  background-image: url('/images/Refugee%20Camp%20Banner%20with%20Uganda%20Ribbon.png') !important;
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+
+  /* Crop the white margins in the source image */
+  background-size: 110% 135% !important;
+
+  box-shadow: none !important;
+}
+
+/* Remove unwanted inner white layers */
+.welcome-panel::before,
+.welcome-panel::after,
+.welcome-image,
+.welcome-shade {
+  display: none !important;
+  content: none !important;
+}
+
+/* Remove spacing around the banner */
+.portal-main {
+  padding-top: 18px !important;
+}
+
+.welcome-content {
+  width: 65% !important;
+  margin: 0 !important;
+  padding: 35px 45px !important;
+  text-align: left !important;
+}

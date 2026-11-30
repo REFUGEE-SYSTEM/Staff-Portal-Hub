@@ -1,0 +1,18 @@
+export default function WelcomeBanner() {
+  return (
+    <section className="welcome-panel">
+      <div className="welcome-image" />
+      <div className="welcome-shade" />
+      <div className="welcome-content">
+        <div className="eyebrow">UGANDA · NATIONAL PLATFORM</div>
+        <h1>Refugee Management<br /><em>Staff Portal</em></h1>
+        <div className="welcome-rule" />
+      </div>
+      <div className="uganda-map">
+        <img src="/uganda-map.svg" alt="Uganda map"
+          onError={(e) => { e.currentTarget.style.display = "none"; }} />
+        <span>UGANDA</span>
+      </div>
+    </section>
+  );
+}
