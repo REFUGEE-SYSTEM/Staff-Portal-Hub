@@ -28,9 +28,7 @@ export const applications: ApplicationTile[] = [
     id: "registry",
     title: "Registry",
     icon: Users,
-    href:
-      import.meta.env.VITE_URL_REGISTRY ||
-      "http://localhost:3150/en/register/refugee",
+    href: import.meta.env.VITE_URL_REGISTRY || "http://localhost:3150/en",
   },
   {
     id: "pbms",
