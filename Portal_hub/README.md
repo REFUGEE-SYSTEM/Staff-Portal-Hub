@@ -1,32 +1,30 @@
-# React + TypeScript + Vite
+# Refugee Management System — Staff Portal Hub
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript + Vite landing page for the Refugee Management System (Uganda).
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Build & Lint
+
+```bash
+npm run build
+npm run lint
+```
+
+## Application Tile URLs
+
+All 6 tile URLs are configured in [src/config/applications.ts](src/config/applications.ts) and can be overridden via Vite environment variables (see [.env.example](.env.example)):
+
+| Tile | Env Variable | Default Target |
+| :--- | :--- | :--- |
+| Intake Form | `VITE_URL_INTAKE` | `http://localhost:3150/en/intake-form/refugee/new/c0000000-0000-0000-0000-000000000002` |
+| Registry | `VITE_URL_REGISTRY` | `http://localhost:3150/en/register/refugee` |
+| PBMS | `VITE_URL_PBMS` | `http://localhost:8369/web` |
+| G2P Bridge | `VITE_URL_BRIDGE_DASHBOARD` | `http://localhost:8088/superset/dashboard/g2p-bridge-payments/` |
+| Registry Dashboard | `VITE_URL_REGISTRY_DASHBOARD` | `http://127.0.0.1:8481` |
+| PBMS Dashboard | `VITE_URL_PBMS_DASHBOARD` | `http://127.0.0.1:8482` |

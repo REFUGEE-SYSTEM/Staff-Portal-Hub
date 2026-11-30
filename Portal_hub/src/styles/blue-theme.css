@@ -153,12 +153,12 @@ body {
   background: #B8D1F0 !important;
 }
 
-/* Five circular application icons */
+/* Six circular application icons */
 .applications-grid {
   display: grid !important;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-  gap: 22px !important;
-  max-width: 950px;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  max-width: 1080px;
   margin: 0 auto;
   background: transparent !important;
 }
@@ -175,14 +175,21 @@ body {
   border-radius: 14px !important;
   background: transparent !important;
   box-shadow: none !important;
+  text-decoration: none !important;
   cursor: pointer;
   transition: transform .2s ease !important;
 }
 
-.application-card:hover {
+.application-card:hover,
+.application-card:focus-visible {
   background: transparent !important;
   transform: translateY(-6px);
   box-shadow: none !important;
+}
+
+.application-card:focus-visible {
+  outline: 3px solid #2878D0 !important;
+  outline-offset: 4px !important;
 }
 
 .application-card .application-icon {
@@ -216,6 +223,10 @@ body {
 
 .application-card:nth-child(5) .application-icon {
   background: #2878D0 !important;
+}
+
+.application-card:nth-child(6) .application-icon {
+  background: #D94E67 !important;
 }
 
 .application-card .application-icon svg {
@@ -266,6 +277,13 @@ body::after {
   background: #2878D0;
 }
 
+@media (max-width: 960px) {
+  .applications-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+}
+
 @media (max-width: 700px) {
   .applications-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -277,7 +295,7 @@ body::after {
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .applications-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }

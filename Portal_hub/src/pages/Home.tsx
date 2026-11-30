@@ -21,7 +21,7 @@ export default function Home() {
                 key={app.id}
                 title={app.title}
                 icon={app.icon}
-                onClick={() => console.info(`${app.title}: Phase 2 integration`)}
+                href={app.href}
               />
             ))}
           </div>
