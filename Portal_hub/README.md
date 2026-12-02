@@ -4,7 +4,11 @@ React + TypeScript + Vite landing page for the Refugee Management System (Uganda
 
 ## Development
 
-1. Ensure Keycloak is running at `http://localhost:8080` (realm `staff`, client `portal-hub`).
+1. Ensure the Refugee Registry Keycloak server is running at `http://localhost:8280` (realm `refugee`, client `portal-hub`). If you are running `Portal_hub` standalone without the Registry stack, you can start a local Keycloak container:
+   ```bash
+   docker compose -f docker-compose.keycloak.yml up -d
+   ```
+   Default local dev logins: `staff` / `staff` or `alex.carter` / `staff` (Keycloak Admin Console: `http://localhost:8280`, `admin` / `admin`).
 2. Optionally copy `.env.example` to `.env` if you need custom Keycloak or application URLs:
    ```bash
    cp .env.example .env

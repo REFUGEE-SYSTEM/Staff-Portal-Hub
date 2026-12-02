@@ -5,11 +5,14 @@ export default function Header() {
   const {
     ready,
     authenticated,
+    username,
+    displayName,
+    email,
     login,
     logout,
   } = useAuth();
 
-  const visibleName = "Admin";
+  const visibleName = displayName || username;
 
   return (
     <header className="portal-header">
@@ -33,9 +36,14 @@ export default function Header() {
           <span className="portal-auth-status">Checking session...</span>
         ) : authenticated ? (
           <div className="portal-auth-actions">
-            <span className="portal-auth-user">
-              {visibleName}
-            </span>
+            {visibleName && (
+              <span
+                className="portal-auth-user"
+                title={email || username || undefined}
+              >
+                {visibleName}
+              </span>
+            )}
             <button
               type="button"
               className="portal-auth-button"
