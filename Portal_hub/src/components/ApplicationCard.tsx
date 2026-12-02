@@ -14,17 +14,24 @@ export default function ApplicationCard({
   ssoSupported?: boolean;
 }) {
   const { authenticated, ensureValidSession, login } = useAuth();
+
   const isInternalRoute = href.startsWith("/");
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!authenticated) {
       event.preventDefault();
-      void login(window.location.pathname);
+
+      // Return to the requested internal page after Keycloak login.
+      // External applications return to the portal landing page.
+      const redirectPath = isInternalRoute
+        ? href
+        : window.location.pathname;
+
+      void login(redirectPath);
       return;
     }
 
     if (!isInternalRoute && ssoSupported) {
-      // Refresh token silently in the background if nearing expiry; never attach tokens to links.
       void ensureValidSession();
     }
   };
@@ -41,9 +48,7 @@ export default function ApplicationCard({
       <span className="application-icon" aria-hidden="true">
         <Icon size={38} strokeWidth={1.8} />
       </span>
-
       <span className="application-title">{title}</span>
-
     </a>
   );
 }

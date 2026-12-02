@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import keycloak from "./keycloak";
+import keycloak, { keycloakConfig } from "./keycloak";
 
 export interface AuthenticatedUser {
   username: string;
@@ -36,12 +36,22 @@ const EMPTY_USER: AuthenticatedUser = {
   roles: [],
 };
 
-const MISSING_KEYCLOAK_CONFIG =
-  !import.meta.env.VITE_KEYCLOAK_URL ||
-  !import.meta.env.VITE_KEYCLOAK_REALM ||
-  !import.meta.env.VITE_KEYCLOAK_CLIENT_ID;
-
 const IGNORED_REALM_ROLES = new Set(["offline_access", "uma_authorization"]);
+
+function hasPkceWebCrypto(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.isSecureContext &&
+    typeof window.crypto?.subtle !== "undefined"
+  );
+}
+
+function getKeycloakConnectionError(): string {
+  if (!hasPkceWebCrypto()) {
+    return "Keycloak PKCE login requires http://localhost:5173 or HTTPS (Web Crypto API is unavailable on this URL).";
+  }
+  return `Unable to reach Keycloak SSO at ${keycloakConfig.url} (realm "${keycloakConfig.realm}"). Please ensure Keycloak is running and access the portal at http://localhost:5173.`;
+}
 
 function extractUserProfile(): AuthenticatedUser {
   const token = keycloak.tokenParsed as
@@ -56,9 +66,7 @@ function extractUserProfile(): AuthenticatedUser {
       })
     | undefined;
 
-  if (!token) {
-    return EMPTY_USER;
-  }
+  if (!token) return EMPTY_USER;
 
   const username =
     typeof token.preferred_username === "string"
@@ -79,6 +87,7 @@ function extractUserProfile(): AuthenticatedUser {
 
   const collectedRoles = new Set<string>();
   const realmRoles = token.realm_access?.roles;
+
   if (Array.isArray(realmRoles)) {
     for (const role of realmRoles) {
       if (typeof role === "string" && !IGNORED_REALM_ROLES.has(role)) {
@@ -87,12 +96,12 @@ function extractUserProfile(): AuthenticatedUser {
     }
   }
 
-  const clientId =
-    keycloak.clientId || import.meta.env.VITE_KEYCLOAK_CLIENT_ID;
+  const clientId = keycloak.clientId || keycloakConfig.clientId;
   const clientRoles =
     typeof clientId === "string"
       ? token.resource_access?.[clientId]?.roles
       : undefined;
+
   if (Array.isArray(clientRoles)) {
     for (const role of clientRoles) {
       if (typeof role === "string" && !IGNORED_REALM_ROLES.has(role)) {
@@ -111,17 +120,17 @@ function extractUserProfile(): AuthenticatedUser {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Share initialization between React StrictMode development mounts.
 let initialization: Promise<boolean> | undefined;
+let initialized = false;
+
+const INITIAL_PKCE_SUPPORTED = hasPkceWebCrypto();
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [ready, setReady] = useState(MISSING_KEYCLOAK_CONFIG);
+  const [ready, setReady] = useState(!INITIAL_PKCE_SUPPORTED);
   const [authenticated, setAuthenticated] = useState(false);
   const [user, setUser] = useState<AuthenticatedUser>(EMPTY_USER);
   const [authError, setAuthError] = useState<string | null>(
-    MISSING_KEYCLOAK_CONFIG
-      ? "Keycloak configuration is incomplete. Check environment settings."
-      : null
+    INITIAL_PKCE_SUPPORTED ? null : getKeycloakConnectionError()
   );
   const [sessionExpired, setSessionExpired] = useState(false);
 
@@ -135,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (MISSING_KEYCLOAK_CONFIG) {
+    if (!INITIAL_PKCE_SUPPORTED) {
       return;
     }
 
@@ -188,9 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .updateToken(30)
         .then((refreshed) => {
           if (!mounted) return;
-          if (refreshed) {
-            syncProfile();
-          }
+          if (refreshed) syncProfile();
         })
         .catch(() => {
           if (!mounted) return;
@@ -203,16 +210,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     initialization ??= keycloak.init({
-      onLoad: "check-sso",
+      onLoad: "login-required",
       pkceMethod: "S256",
       checkLoginIframe: false,
     });
 
     initialization
       .then((isAuthenticated) => {
+        initialized = true;
         if (!mounted) return;
 
         setAuthenticated(isAuthenticated);
+
         if (isAuthenticated) {
           setUser(extractUserProfile());
           setAuthError(null);
@@ -220,15 +229,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           resetSession();
         }
+
         setReady(true);
       })
       .catch(() => {
         console.error("Keycloak initialization failed.");
+        initialized = false;
+        initialization = undefined;
         if (!mounted) return;
         resetSession();
-        setAuthError(
-          "Unable to reach Keycloak SSO at this time. Please retry sign-in."
-        );
+        setAuthError(getKeycloakConnectionError());
         setReady(true);
       });
 
@@ -238,21 +248,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [resetSession, syncProfile]);
 
   useEffect(() => {
-    if (!authenticated) {
-      return;
-    }
+    if (!authenticated) return;
 
     const intervalId = window.setInterval(() => {
-      if (!keycloak.authenticated) {
-        return;
-      }
+      if (!keycloak.authenticated) return;
 
       void keycloak
         .updateToken(60)
         .then((refreshed) => {
-          if (refreshed) {
-            syncProfile();
-          }
+          if (refreshed) syncProfile();
         })
         .catch(() => {
           resetSession();
@@ -268,9 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void keycloak
           .updateToken(30)
           .then((refreshed) => {
-            if (refreshed) {
-              syncProfile();
-            }
+            if (refreshed) syncProfile();
           })
           .catch(() => {
             resetSession();
@@ -291,25 +293,47 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [authenticated, resetSession, syncProfile]);
 
   const login = useCallback(async (redirectPath?: string) => {
+    if (!hasPkceWebCrypto()) {
+      setAuthError(getKeycloakConnectionError());
+      return;
+    }
+
     setAuthError(null);
     setSessionExpired(false);
     const targetPath = redirectPath ?? window.location.pathname;
+    const redirectUri = window.location.origin + targetPath;
+
     try {
-      await keycloak.login({
-        redirectUri: window.location.origin + targetPath,
-      });
+      if (!initialized) {
+        initialization = keycloak.init({
+          onLoad: "login-required",
+          pkceMethod: "S256",
+          checkLoginIframe: false,
+          redirectUri,
+        });
+        const isAuth = await initialization;
+        initialized = true;
+        if (isAuth) {
+          setAuthenticated(true);
+          syncProfile();
+          return;
+        }
+      }
+
+      await keycloak.login({ redirectUri });
     } catch {
       console.error("Keycloak login redirect failed.");
-      setAuthError(
-        "Unable to redirect to Keycloak login. Please check that Keycloak is running."
-      );
+      initialized = false;
+      initialization = undefined;
+      setAuthError(getKeycloakConnectionError());
     }
-  }, []);
+  }, [syncProfile]);
 
   const logout = useCallback(async () => {
     resetSession();
     setAuthError(null);
     setSessionExpired(false);
+
     try {
       await keycloak.logout({
         redirectUri: window.location.origin + "/",
@@ -332,9 +356,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const refreshed = await keycloak.updateToken(30);
-      if (refreshed) {
-        syncProfile();
-      }
+      if (refreshed) syncProfile();
       return true;
     } catch {
       resetSession();

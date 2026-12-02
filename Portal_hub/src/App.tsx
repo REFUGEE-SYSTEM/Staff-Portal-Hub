@@ -1,14 +1,22 @@
-
 import { LogIn, ShieldAlert } from "lucide-react";
 import Home from "./pages/Home";
 import DashboardSelection from "./pages/DashboardSelection";
 import { useAuth } from "./auth/AuthProvider";
 
 export default function App() {
-  const { ready, authenticated, authError, sessionExpired, login } = useAuth();
+  const {
+    ready,
+    authenticated,
+    authError,
+    sessionExpired,
+    login,
+  } = useAuth();
 
+  const isDashboard = window.location.pathname === "/dashboard";
 
-  if (!ready) {
+  // Public landing page does not require authentication.
+  // Dashboard remains protected.
+  if (isDashboard && !ready) {
     return (
       <main className="portal-shell">
         <div className="portal-main portal-login-required">
@@ -21,7 +29,7 @@ export default function App() {
     );
   }
 
-  if (!authenticated) {
+  if (isDashboard && !authenticated) {
     const isErrorState = Boolean(authError || sessionExpired);
 
     return (
@@ -29,8 +37,13 @@ export default function App() {
         <div className="portal-main portal-login-required">
           <div className="portal-login-card" role="alert">
             <div className="portal-login-icon" aria-hidden="true">
-              {isErrorState ? <ShieldAlert size={28} /> : <LogIn size={28} />}
+              {isErrorState ? (
+                <ShieldAlert size={28} />
+              ) : (
+                <LogIn size={28} />
+              )}
             </div>
+
             <h2>
               {sessionExpired
                 ? "Session expired"
@@ -38,14 +51,16 @@ export default function App() {
                   ? "Authentication error"
                   : "Sign in required"}
             </h2>
+
             <p>
               {authError ??
                 "Please sign in through Keycloak to access the Staff Portal."}
             </p>
+
             <button
               type="button"
               className="portal-auth-button"
-              onClick={() => void login(window.location.pathname)}
+              onClick={() => void login("/dashboard")}
             >
               <LogIn size={16} />
               Sign in with Keycloak
@@ -56,9 +71,5 @@ export default function App() {
     );
   }
 
-  return window.location.pathname === "/dashboard" ? (
-    <DashboardSelection />
-  ) : (
-    <Home />
-  );
+  return isDashboard ? <DashboardSelection /> : <Home />;
 }

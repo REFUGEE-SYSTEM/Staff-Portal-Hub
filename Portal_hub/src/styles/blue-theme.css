@@ -917,4 +917,8 @@ body {
   }
 }
 
+.portal-login-card--inline {
+  margin: 28px auto 8px;
+}
+
 /* ===== END HEADER REFINEMENT ===== */

@@ -4,10 +4,16 @@ React + TypeScript + Vite landing page for the Refugee Management System (Uganda
 
 ## Development
 
-```bash
-npm install
-npm run dev -- --host 127.0.0.1 --port 5173
-```
+1. Ensure Keycloak is running at `http://localhost:8080` (realm `staff`, client `portal-hub`).
+2. Optionally copy `.env.example` to `.env` if you need custom Keycloak or application URLs:
+   ```bash
+   cp .env.example .env
+   ```
+3. Start the dev server on `http://localhost:5173` (Keycloak's `portal-hub` client allows `http://localhost:5173/*`):
+   ```bash
+   npm install
+   npm run dev -- --host localhost --port 5173
+   ```
 
 ## Build & Lint
 
