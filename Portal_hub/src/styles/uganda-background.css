@@ -146,3 +146,34 @@ html, body, #root {
   }
 }
 
+
+/* FINAL FIX: Remove black outer browser margins */
+:root,
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  margin: 0;
+  background-color: #dceeff !important;
+}
+
+body {
+  background-image: none !important;
+  overflow-x: hidden;
+}
+
+#root {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100vh;
+  margin: 0 !important;
+  border: 0 !important;
+  background-color: #dceeff !important;
+}
+
+.portal-shell {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  background: transparent !important;
+}

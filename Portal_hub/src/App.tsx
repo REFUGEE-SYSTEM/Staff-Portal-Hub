@@ -1,6 +1,64 @@
+
+import { LogIn, ShieldAlert } from "lucide-react";
 import Home from "./pages/Home";
-import "./styles/global.css";
+import DashboardSelection from "./pages/DashboardSelection";
+import { useAuth } from "./auth/AuthProvider";
 
 export default function App() {
-  return <Home />;
+  const { ready, authenticated, authError, sessionExpired, login } = useAuth();
+
+
+  if (!ready) {
+    return (
+      <main className="portal-shell">
+        <div className="portal-main portal-login-required">
+          <div className="portal-login-card">
+            <h2>Connecting to secure login...</h2>
+            <p>Please wait while Keycloak authenticates your session.</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!authenticated) {
+    const isErrorState = Boolean(authError || sessionExpired);
+
+    return (
+      <main className="portal-shell">
+        <div className="portal-main portal-login-required">
+          <div className="portal-login-card" role="alert">
+            <div className="portal-login-icon" aria-hidden="true">
+              {isErrorState ? <ShieldAlert size={28} /> : <LogIn size={28} />}
+            </div>
+            <h2>
+              {sessionExpired
+                ? "Session expired"
+                : authError
+                  ? "Authentication error"
+                  : "Sign in required"}
+            </h2>
+            <p>
+              {authError ??
+                "Please sign in through Keycloak to access the Staff Portal."}
+            </p>
+            <button
+              type="button"
+              className="portal-auth-button"
+              onClick={() => void login(window.location.pathname)}
+            >
+              <LogIn size={16} />
+              Sign in with Keycloak
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return window.location.pathname === "/dashboard" ? (
+    <DashboardSelection />
+  ) : (
+    <Home />
+  );
 }
