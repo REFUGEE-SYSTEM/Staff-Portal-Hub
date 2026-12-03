@@ -15,7 +15,6 @@ jobs:
   portal:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
- ubuntu-latest
     defaults:
       run:
         working-directory: Portal_hub
