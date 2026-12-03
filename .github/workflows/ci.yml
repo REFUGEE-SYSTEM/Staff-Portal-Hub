@@ -8,9 +8,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  # Keep push and pull_request validation independent. A branch push must not
-  # cancel the merge-ref run for the PR (or vice versa).
-  group: staff-portal-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  # Give each workflow attempt its own group: never cancel a running CI run.
+  group: staff-portal-ci-${{ github.run_id }}-${{ github.run_attempt }}
   cancel-in-progress: false
 jobs:
   portal:
