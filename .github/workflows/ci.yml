@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [develop, "test/**"]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: staff-portal-ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  portal:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Portal_hub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Portal_hub/package-lock.json
+      - run: npm ci
+      - name: Portal contract tests
+        run: node --test tests/*.test.mjs
+      - name: TypeScript and production build
+        run: npm run build
+      - name: Lint
+        run: npm run lint
