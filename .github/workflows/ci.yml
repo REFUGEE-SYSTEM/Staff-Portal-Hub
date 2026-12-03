@@ -25,8 +25,36 @@ jobs:
           cache-dependency-path: Portal_hub/package-lock.json
       - run: npm ci
       - name: Portal contract tests
-        run: node --test tests/*.test.mjs
+        run: node --test tests/portal-contract.test.mjs
       - name: TypeScript and production build
         run: npm run build
       - name: Lint
         run: npm run lint
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start isolated Keycloak realm
+        run: |
+          docker compose -f docker-compose.keycloak.yml up -d
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8280/realms/refugee/.well-known/openid-configuration >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          docker compose -f docker-compose.keycloak.yml logs
+          exit 1
+      - name: Start portal preview server
+        run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/portal-vite.log 2>&1 &
+          echo $! > /tmp/portal-vite.pid
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5173/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/portal-vite.log
+          exit 1
+      - name: Browser E2E - Keycloak authentication and role authorization
+        run: node --test tests/browser.e2e.test.mjs
+      - name: Stop isolated Keycloak
+        if: always()
+        run: docker compose -f docker-compose.keycloak.yml down -v
