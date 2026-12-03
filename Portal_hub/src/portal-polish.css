@@ -1,0 +1,98 @@
+
+/* =====================================
+   REFUGEE MANAGEMENT SYSTEM
+   VISUAL ENHANCEMENT
+===================================== */
+
+/* Soft blue layered wave background */
+body {
+  background:
+    radial-gradient(ellipse at 10% 100%, rgba(91,185,255,.20), transparent 35%),
+    radial-gradient(ellipse at 100% 80%, rgba(91,185,255,.17), transparent 38%),
+    linear-gradient(145deg, #eaf5ff, #dceeff 55%, #f5faff) !important;
+  background-attachment: fixed !important;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Decorative layered waves */
+body::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 280px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .65;
+  background:
+    radial-gradient(ellipse 85% 100% at 15% 115%, #a8dcff 0 45%, transparent 46%),
+    radial-gradient(ellipse 85% 100% at 80% 130%, #b9e3ff 0 45%, transparent 46%),
+    radial-gradient(ellipse 100% 100% at 50% 150%, #d5edff 0 45%, transparent 46%);
+}
+
+/* Keep application content above background */
+#root {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* Bold APPLICATIONS and DASHBOARDS headings */
+h2, h3,
+[class*="section-title"],
+[class*="SectionTitle"],
+[class*="sectionTitle"] {
+  font-weight: 800 !important;
+  color: #123b80 !important;
+  letter-spacing: .5px;
+}
+
+/* 3D glossy application icon circles */
+[class*="icon-circle"],
+[class*="iconCircle"],
+[class*="app-icon"],
+[class*="appIcon"],
+[class*="application-icon"],
+[class*="applicationIcon"] {
+  border: 4px solid #ffffff !important;
+  box-shadow:
+    0 7px 12px rgba(20,65,120,.22),
+    0 3px 5px rgba(0,0,0,.12),
+    inset 0 3px 5px rgba(255,255,255,.8),
+    inset 0 -5px 8px rgba(0,0,0,.12) !important;
+  transition: transform .3s ease, box-shadow .3s ease !important;
+}
+
+/* Glossy highlight */
+[class*="icon-circle"]::before,
+[class*="iconCircle"]::before,
+[class*="app-icon"]::before,
+[class*="appIcon"]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 45%;
+  height: 20%;
+  top: 9%;
+  left: 20%;
+  border-radius: 50%;
+  background: rgba(255,255,255,.38);
+  filter: blur(2px);
+}
+
+/* 3D hover effect */
+[class*="icon-circle"]:hover,
+[class*="iconCircle"]:hover,
+[class*="app-icon"]:hover,
+[class*="appIcon"]:hover {
+  transform: translateY(-7px) scale(1.07) !important;
+  box-shadow:
+    0 14px 22px rgba(20,65,120,.28),
+    inset 0 3px 6px rgba(255,255,255,.8) !important;
+}
+
+/* Smooth interactions */
+a, button {
+  transition: all .25s ease;
+}
+

@@ -1,10 +1,16 @@
 import Header from "../components/Header";
 import WelcomeBanner from "../components/WelcomeBanner";
 import ApplicationCard from "../components/ApplicationCard";
+import { useAuth } from "../auth/AuthProvider";
 import { dashboardApplications } from "../config/applications";
 import { ArrowLeft } from "lucide-react";
 
 export default function DashboardSelection() {
+  const { hasAnyRole } = useAuth();
+  const visibleDashboards = dashboardApplications.filter((app) =>
+    hasAnyRole(app.requiredRoles)
+  );
+
   return (
     <main className="portal-shell dashboard-page">
       <Header />
@@ -20,7 +26,7 @@ export default function DashboardSelection() {
           </div>
 
           <div className="applications-grid dashboard-grid">
-            {dashboardApplications.map((app) => (
+            {visibleDashboards.map((app) => (
               <ApplicationCard
                 key={app.id}
                 title={app.title}

@@ -8,6 +8,16 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      { "name": "portal_intake", "description": "Access Intake Form application" },
+      { "name": "portal_registry", "description": "Access Refugee Registry application" },
+      { "name": "portal_pbms", "description": "Access PBMS application" },
+      { "name": "portal_dashboard", "description": "Access Dashboard applications" },
+      { "name": "pbms_staff", "description": "PBMS Staff: create programs, enrolment cycles, and disbursement cycles" },
+      { "name": "pbms_approver", "description": "PBMS Approver: approve or reject enrolment and disbursement cycles" }
+    ]
+  },
   "clients": [
     {
       "clientId": "portal-hub",
@@ -45,6 +55,28 @@
   ],
   "users": [
     {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Portal",
+      "lastName": "Admin",
+      "email": "admin@refugee.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-refugee",
+        "portal_intake",
+        "portal_registry",
+        "portal_pbms",
+        "portal_dashboard"
+      ]
+    },
+    {
       "username": "staff",
       "enabled": true,
       "emailVerified": true,
@@ -59,7 +91,32 @@
         }
       ],
       "realmRoles": [
-        "default-roles-refugee"
+        "default-roles-refugee",
+        "portal_intake",
+        "portal_registry",
+        "portal_pbms",
+        "portal_dashboard",
+        "pbms_staff"
+      ]
+    },
+    {
+      "username": "approver",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "PBMS",
+      "lastName": "Approver",
+      "email": "approver@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "approver",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-refugee",
+        "portal_pbms",
+        "pbms_approver"
       ]
     },
     {
@@ -77,7 +134,9 @@
         }
       ],
       "realmRoles": [
-        "default-roles-refugee"
+        "default-roles-refugee",
+        "portal_registry",
+        "portal_pbms"
       ]
     }
   ]

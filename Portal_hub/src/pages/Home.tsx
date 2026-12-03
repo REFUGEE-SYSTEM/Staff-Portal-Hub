@@ -1,12 +1,20 @@
 import Header from "../components/Header";
 import WelcomeBanner from "../components/WelcomeBanner";
 import ApplicationCard from "../components/ApplicationCard";
-import { applications } from "../config/applications";
+import {
+  applications,
+  DASHBOARD_REQUIRED_ROLES,
+} from "../config/applications";
 import { ChartNoAxesCombined, LogIn, ShieldAlert } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 
 export default function Home() {
-  const { ready, authenticated, authError, sessionExpired, login } = useAuth();
+  const { ready, authenticated, authError, sessionExpired, login, hasAnyRole } =
+    useAuth();
+  const visibleApplications = applications.filter((app) =>
+    hasAnyRole(app.requiredRoles)
+  );
+  const canAccessDashboard = hasAnyRole(DASHBOARD_REQUIRED_ROLES);
 
   return (
     <main className="portal-shell">
@@ -42,7 +50,7 @@ export default function Home() {
             </div>
 
             <div className="applications-grid home-grid">
-              {applications.map((app) => (
+              {visibleApplications.map((app) => (
                 <ApplicationCard
                   key={app.id}
                   title={app.title}
@@ -52,11 +60,13 @@ export default function Home() {
                 />
               ))}
 
-              <ApplicationCard
-                title="Dashboard"
-                icon={ChartNoAxesCombined}
-                href="/dashboard"
-              />
+              {canAccessDashboard && (
+                <ApplicationCard
+                  title="Dashboard"
+                  icon={ChartNoAxesCombined}
+                  href="/dashboard"
+                />
+              )}
             </div>
           </section>
         )}

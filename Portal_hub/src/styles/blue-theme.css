@@ -922,3 +922,115 @@ body {
 }
 
 /* ===== END HEADER REFINEMENT ===== */
+
+.applications-section .section-heading { font-size:36px !important; font-weight:900 !important; color:#061638 !important; letter-spacing:1.5px !important; line-height:1.3 !important; text-shadow:0 2px 3px rgba(0,20,60,.18) !important; margin-bottom:30px !important; }
+.applications-section .section-heading .section-line { width:45px !important; height:2px !important; background:#183D75 !important; }
+@media(max-width:600px){.applications-section .section-heading{font-size:26px !important;}}
+
+
+/* ===== PREMIUM 3D APPLICATION ICONS ===== */
+
+.application-icon {
+  position: relative !important;
+  isolation: isolate;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 94px !important;
+  height: 94px !important;
+  flex-shrink: 0;
+  border-radius: 28px !important;
+  color: #ffffff !important;
+  background: linear-gradient(145deg, #79caff 0%, #1976d2 48%, #073b82 100%) !important;
+  border: 2px solid rgba(255,255,255,.95) !important;
+  box-shadow:
+    0 12px 18px rgba(13,65,130,.24),
+    0 5px 0 #124c91,
+    inset 0 3px 5px rgba(255,255,255,.65),
+    inset 0 -5px 9px rgba(0,25,75,.28) !important;
+  transition: transform .3s ease, box-shadow .3s ease !important;
+}
+
+.application-icon::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 7px;
+  left: 12px;
+  width: 55%;
+  height: 23%;
+  border-radius: 50%;
+  background: rgba(255,255,255,.48);
+  filter: blur(5px);
+}
+
+.application-icon svg {
+  width: 42px !important;
+  height: 42px !important;
+  stroke: #ffffff !important;
+  stroke-width: 2.1 !important;
+  filter: drop-shadow(0 3px 2px rgba(0,25,70,.35));
+}
+
+/* Individual icon identities */
+
+.application-icon-intake-form {
+  background: linear-gradient(145deg,#83d9ff,#1685d5 55%,#07508e) !important;
+}
+
+.application-icon-registry {
+  background: linear-gradient(145deg,#8dc5ff,#3479db 55%,#16458f) !important;
+}
+
+.application-icon-pbms {
+  background: linear-gradient(145deg,#9acaff,#2469bd 55%,#103c78) !important;
+}
+
+.application-icon-register-dashboard {
+  background: linear-gradient(145deg,#8ce4e8,#168da9 55%,#07546f) !important;
+}
+
+.application-icon-beneficiary-dashboard {
+  background: linear-gradient(145deg,#a5caff,#536fd2 55%,#293e94) !important;
+}
+
+.application-icon-g2p-bridge {
+  background: linear-gradient(145deg,#91d9ff,#2676c4 55%,#104478) !important;
+}
+
+/* 3D hover animation */
+
+.application-card:hover .application-icon {
+  transform: translateY(-8px) scale(1.07) rotate(-2deg);
+  box-shadow:
+    0 20px 27px rgba(13,65,130,.30),
+    0 5px 0 #124c91,
+    inset 0 3px 6px rgba(255,255,255,.75) !important;
+}
+
+@media (max-width: 600px) {
+  .application-icon {
+    width: 76px !important;
+    height: 76px !important;
+    border-radius: 23px !important;
+  }
+}
+
+/* ===== END PREMIUM 3D ICONS ===== */
+
+
+/* FINAL BLUE WAVE BACKGROUND OVERRIDE */
+html, body {
+  background-color: #eaf5ff !important;
+}
+body {
+  background-image: url("/images/blue-waves.svg") !important;
+  background-repeat: no-repeat !important;
+  background-position: center bottom !important;
+  background-size: 100% 75vh !important;
+  background-attachment: fixed !important;
+}
+#root {
+  min-height: 100vh !important;
+  background: transparent !important;
+}

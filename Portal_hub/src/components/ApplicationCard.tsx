@@ -45,7 +45,7 @@ export default function ApplicationCard({
       aria-label={`Open ${title}`}
       onClick={handleClick}
     >
-      <span className="application-icon" aria-hidden="true">
+      <span className={`application-icon application-icon-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} aria-hidden="true">
         <Icon size={38} strokeWidth={1.8} />
       </span>
       <span className="application-title">{title}</span>

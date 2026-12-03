@@ -16,7 +16,10 @@ export interface ApplicationTile {
   ssoSupported: boolean;
   authStatusLabel: string;
   authDetails: string;
+  requiredRoles: string[];
 }
+
+export const DASHBOARD_REQUIRED_ROLES = ["portal_dashboard"];
 
 const isSsoEnabled = (value: string | undefined) => value !== "false";
 
@@ -35,6 +38,7 @@ export const applications: ApplicationTile[] = [
     authDetails: isSsoEnabled(import.meta.env.VITE_SSO_INTAKE)
       ? "Shares centralized Keycloak SSO (refugee realm on port 8280)"
       : "Separate Keycloak login",
+    requiredRoles: ["portal_intake"],
   },
   {
     id: "registry",
@@ -48,6 +52,7 @@ export const applications: ApplicationTile[] = [
     authDetails: isSsoEnabled(import.meta.env.VITE_SSO_REGISTRY)
       ? "Shares centralized Keycloak SSO (refugee realm on port 8280)"
       : "Separate Keycloak login",
+    requiredRoles: ["portal_registry"],
   },
   {
     id: "pbms",
@@ -61,6 +66,7 @@ export const applications: ApplicationTile[] = [
     authDetails: isSsoEnabled(import.meta.env.VITE_SSO_PBMS)
       ? "Shares centralized Keycloak SSO (refugee realm on port 8280)"
       : "Uses local Odoo login",
+    requiredRoles: ["portal_pbms"],
   },
 ];
 
@@ -75,6 +81,7 @@ export const dashboardApplications: ApplicationTile[] = [
       ? "Keycloak SSO"
       : "No SSO Auth",
     authDetails: "Opens Refugee Registry Dashboard directly without separate login",
+    requiredRoles: DASHBOARD_REQUIRED_ROLES,
   },
   {
     id: "beneficiary-dashboard",
@@ -86,6 +93,7 @@ export const dashboardApplications: ApplicationTile[] = [
       ? "Keycloak SSO"
       : "No SSO Auth",
     authDetails: "Opens PBMS Programme Dashboard directly without separate login",
+    requiredRoles: DASHBOARD_REQUIRED_ROLES,
   },
   {
     id: "g2p-bridge-dashboard",
@@ -101,5 +109,6 @@ export const dashboardApplications: ApplicationTile[] = [
     authDetails: isSsoEnabled(import.meta.env.VITE_SSO_BRIDGE_DASHBOARD)
       ? "Shares centralized Keycloak SSO (refugee realm on port 8280)"
       : "Uses local Apache Superset authentication",
+    requiredRoles: DASHBOARD_REQUIRED_ROLES,
   },
 ];

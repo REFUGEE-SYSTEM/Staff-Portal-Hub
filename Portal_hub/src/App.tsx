@@ -1,7 +1,8 @@
-import { LogIn, ShieldAlert } from "lucide-react";
+import { ArrowLeft, LogIn, ShieldAlert } from "lucide-react";
 import Home from "./pages/Home";
 import DashboardSelection from "./pages/DashboardSelection";
 import { useAuth } from "./auth/AuthProvider";
+import { DASHBOARD_REQUIRED_ROLES } from "./config/applications";
 
 export default function App() {
   const {
@@ -10,9 +11,11 @@ export default function App() {
     authError,
     sessionExpired,
     login,
+    hasAnyRole,
   } = useAuth();
 
-  const isDashboard = window.location.pathname === "/dashboard";
+  const isDashboard =
+    window.location.pathname.replace(/\/+$/, "") === "/dashboard";
 
   // Public landing page does not require authentication.
   // Dashboard remains protected.
@@ -64,6 +67,34 @@ export default function App() {
             >
               <LogIn size={16} />
               Sign in with Keycloak
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (isDashboard && !hasAnyRole(DASHBOARD_REQUIRED_ROLES)) {
+    return (
+      <main className="portal-shell">
+        <div className="portal-main portal-login-required">
+          <div className="portal-login-card" role="alert">
+            <div className="portal-login-icon" aria-hidden="true">
+              <ShieldAlert size={28} />
+            </div>
+            <h2>Access denied</h2>
+            <p>
+              You do not have permission to access the Dashboard applications.
+            </p>
+            <button
+              type="button"
+              className="portal-auth-button"
+              onClick={() => {
+                window.location.href = "/";
+              }}
+            >
+              <ArrowLeft size={16} />
+              Back to Applications
             </button>
           </div>
         </div>

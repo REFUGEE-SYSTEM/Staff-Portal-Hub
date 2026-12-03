@@ -1,3 +1,6 @@
+import "./bold-headings.js";
+import "./bold-headings.css";
+import "./portal-polish.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

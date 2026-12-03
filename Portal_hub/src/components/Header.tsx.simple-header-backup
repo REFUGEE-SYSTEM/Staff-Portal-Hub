@@ -1,0 +1,90 @@
+import { ShieldCheck, MapPin, LogIn, LogOut, UserCheck } from "lucide-react";
+import { useAuth } from "../auth/AuthProvider";
+
+export default function Header() {
+  const {
+    ready,
+    authenticated,
+    username,
+    displayName,
+    email,
+    roles,
+    login,
+    logout,
+  } = useAuth();
+
+  const visibleName = displayName || username;
+
+  return (
+    <header className="portal-header">
+      <div className="brand-lockup">
+        <div className="brand-emblem">
+          <ShieldCheck size={25} />
+        </div>
+        <div>
+          <div className="brand-title">REFUGEE MANAGEMENT SYSTEM</div>
+          <div className="brand-subtitle">STAFF PORTAL</div>
+        </div>
+      </div>
+
+      <div className="portal-header-actions">
+        <div className="country-mark">
+          <span className="country-flag"><i /><i /><i /></span>
+          UGANDA <MapPin size={14} />
+        </div>
+
+        {!ready ? (
+          <span className="portal-auth-status">Checking session...</span>
+        ) : authenticated ? (
+          <div className="portal-auth-actions">
+            <div
+              className="portal-auth-identity"
+              title={email || username || undefined}
+            >
+              {visibleName && (
+                <span className="portal-auth-user">
+                  <UserCheck size={14} aria-hidden="true" />
+                  <span>{visibleName}</span>
+                  {username && username !== visibleName && (
+                    <span className="portal-auth-username">@{username}</span>
+                  )}
+                </span>
+              )}
+              <div className="portal-auth-roles" aria-label="Assigned roles">
+                {roles.length > 0 ? (
+                  roles.map((role) => (
+                    <span key={role} className="portal-role-badge">
+                      {role}
+                    </span>
+                  ))
+                ) : (
+                  <span className="portal-role-badge portal-role-badge--muted">
+                    No roles assigned
+                  </span>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="portal-auth-button"
+              onClick={() => void logout()}
+            >
+              <LogOut size={16} />
+              Logout
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="portal-auth-button"
+            onClick={() => void login("/")}
+            disabled={!ready}
+          >
+            <LogIn size={16} />
+            Login
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}

@@ -22,6 +22,7 @@ interface AuthContextType {
   displayName: string;
   email: string;
   roles: string[];
+  hasAnyRole: (requiredRoles?: readonly string[]) => boolean;
   authError: string | null;
   sessionExpired: boolean;
   login: (redirectPath?: string) => Promise<void>;
@@ -368,6 +369,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [resetSession, syncProfile]);
 
+  const hasAnyRole = useCallback(
+    (requiredRoles?: readonly string[]) => {
+      if (!authenticated) return false;
+      if (!requiredRoles || requiredRoles.length === 0) return true;
+      return requiredRoles.some((role) => user.roles.includes(role));
+    },
+    [authenticated, user.roles]
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -377,6 +387,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         displayName: user.displayName,
         email: user.email,
         roles: user.roles,
+        hasAnyRole,
         authError,
         sessionExpired,
         login,

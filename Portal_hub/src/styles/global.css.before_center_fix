@@ -1,0 +1,991 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #f7f4eb;
+  background: #090a09;
+  --gold: #e8bc1e;
+  --ivory: #f7f4eb;
+}
+* { box-sizing: border-box; }
+html, body, #root { min-height: 100%; margin: 0; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(232,188,30,.075), transparent 42%),
+    radial-gradient(rgba(255,255,255,.025) .7px, transparent .7px);
+  background-size: auto, 7px 7px;
+}
+button { font: inherit; }
+.portal-shell {
+  min-height: 100vh; max-width: 1600px; margin: auto;
+  padding: 0 clamp(22px, 5.5vw, 88px);
+  display: flex; flex-direction: column;
+}
+.portal-header {
+  min-height: 92px; display: flex; align-items: center;
+  justify-content: space-between; gap: 20px;
+  border-bottom: 1px solid rgba(232,188,30,.25);
+}
+.brand-lockup { display: flex; align-items: center; gap: 15px; }
+.brand-emblem {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  color: var(--gold); border: 1px solid rgba(232,188,30,.55);
+  border-radius: 14px; background: rgba(232,188,30,.09);
+}
+.brand-title {
+  font-family: Manrope,sans-serif; font-size: 13px;
+  font-weight: 800; letter-spacing: .16em;
+}
+.brand-subtitle {
+  margin-top: 5px; color: var(--gold);
+  font-size: 10px; letter-spacing: .31em; font-weight: 700;
+}
+.country-mark {
+  display: flex; align-items: center; gap: 9px;
+  color: #d7d0bd; font-size: 10px; letter-spacing: .2em;
+  font-weight: 700;
+}
+.country-mark svg { color: var(--gold); }
+.country-flag {
+  display: flex; flex-direction: column; width: 17px;
+  height: 12px; overflow: hidden; border-radius: 2px;
+}
+.country-flag i { height: 4px; }
+.country-flag i:nth-child(1) { background: #111; }
+.country-flag i:nth-child(2) { background: #f5d51b; }
+.country-flag i:nth-child(3) { background: #d92332; }
+.portal-main { flex: 1; padding: 34px 0 50px; }
+.welcome-panel {
+  min-height: 280px; position: relative; overflow: hidden;
+  display: flex; align-items: center; isolation: isolate;
+  border: 1px solid rgba(232,188,30,.32);
+  border-radius: 13px; background: #171813;
+  box-shadow: 0 20px 60px rgba(0,0,0,.24);
+}
+.welcome-image {
+  position: absolute; inset: 0; z-index: -3;
+  background: url('/images/uganda-refugee-registration.jpg') center 43%/cover;
+  opacity: .37;
+}
+.welcome-shade {
+  position: absolute; inset: 0; z-index: -2;
+  background: linear-gradient(90deg,rgba(9,10,8,.97),rgba(9,10,8,.83) 47%,rgba(9,10,8,.38));
+}
+.welcome-content { padding: 42px clamp(25px,5vw,68px); }
+.eyebrow {
+  color: var(--gold); font-size: 10px;
+  font-weight: 700; letter-spacing: .24em;
+}
+.welcome-content h1 {
+  margin: 19px 0 0; font-family: Manrope,sans-serif;
+  font-size: clamp(32px,4.4vw,55px); line-height: 1.12;
+  letter-spacing: -.045em; font-weight: 700; color: #fffdf7;
+}
+.welcome-content h1 em { color: var(--gold); font-style: normal; font-weight: 500; }
+.welcome-rule { margin-top: 24px; width: 66px; height: 2px; background: var(--gold); }
+.uganda-map {
+  position: absolute; right: clamp(25px,6vw,86px); top: 50%;
+  transform: translateY(-50%); width: clamp(100px,15vw,180px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  color: var(--gold); font-size: 9px; letter-spacing: .22em; font-weight: 700;
+}
+.uganda-map img { width: 100%; max-height: 175px; object-fit: contain; }
+.applications-section { padding-top: 43px; }
+.section-heading {
+  display: flex; align-items: center; justify-content: center;
+  gap: 17px; margin-bottom: 22px; color: #c7c0ae;
+  font-size: 10px; font-weight: 700; letter-spacing: .27em;
+}
+.section-line { width: 38px; height: 1px; background: rgba(232,188,30,.38); }
+.applications-grid {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px;
+}
+.application-card {
+  position: relative; min-height: 154px; padding: 22px 14px 19px;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 16px; overflow: hidden;
+  cursor: pointer; color: var(--ivory);
+  border: 1px solid rgba(232,188,30,.31); border-radius: 11px;
+  background: linear-gradient(155deg,#23231c,#131411);
+  box-shadow: 0 9px 25px rgba(0,0,0,.2);
+  transition: transform .22s,border-color .22s,background .22s,box-shadow .22s;
+}
+.application-card::before {
+  content: ""; position: absolute; top: 0; left: 18%; right: 18%;
+  height: 1px; background: linear-gradient(90deg,transparent,rgba(232,188,30,.65),transparent);
+}
+.application-card:hover,.application-card:focus-visible {
+  transform: translateY(-5px); outline: none;
+  border-color: rgba(232,188,30,.85);
+  background: linear-gradient(155deg,#362f19,#181812);
+  box-shadow: 0 15px 34px rgba(0,0,0,.32),0 0 22px rgba(232,188,30,.08);
+}
+.application-icon {
+  width: 58px; height: 58px; display: grid; place-items: center;
+  color: var(--gold); border-radius: 17px;
+  border: 1px solid rgba(232,188,30,.38); background: rgba(232,188,30,.075);
+  transition: background .22s,transform .22s;
+}
+.application-card:hover .application-icon {
+  background: rgba(232,188,30,.15); transform: scale(1.04);
+}
+.application-title {
+  font-family: Manrope,sans-serif; color: #f7f4eb;
+  font-size: 13px; font-weight: 700; text-align: center;
+}
+.card-corner {
+  position: absolute; right: 0; bottom: 0; width: 17px; height: 17px;
+  border-right: 2px solid rgba(232,188,30,.55);
+  border-bottom: 2px solid rgba(232,188,30,.55); border-bottom-right-radius: 9px;
+}
+.portal-footer {
+  min-height: 55px; display: flex; justify-content: center;
+  align-items: center; gap: 11px; border-top: 1px solid rgba(232,188,30,.2);
+  color: #777366; font-size: 9px; font-weight: 700; letter-spacing: .2em;
+}
+.portal-footer span { width: 3px; height: 3px; border-radius: 50%; background: var(--gold); }
+@media(max-width:900px) {
+  .applications-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .welcome-panel { min-height: 260px; }
+  .uganda-map { right: 24px; width: 110px; }
+}
+@media(max-width:600px) {
+  .portal-shell { padding: 0 17px; }
+  .portal-header { min-height: 78px; }
+  .brand-emblem { width: 41px; height: 41px; }
+  .brand-title { font-size: 10px; letter-spacing: .1em; }
+  .brand-subtitle { font-size: 9px; }
+  .country-mark { font-size: 8px; gap: 5px; letter-spacing: .1em; }
+  .country-mark svg { display: none; }
+  .portal-main { padding-top: 22px; }
+  .welcome-panel { min-height: 245px; }
+  .welcome-content { padding: 30px 23px; }
+  .welcome-content h1 { font-size: 34px; }
+  .uganda-map { width: 75px; right: 12px; top: auto; bottom: 12px; transform: none; opacity: .65; }
+  .applications-section { padding-top: 32px; }
+  .applications-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px; }
+  .application-card { min-height: 137px; }
+  .application-title { font-size: 12px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition-duration:.01ms !important; }
+}
+
+/* FINAL LAYOUT CORRECTIONS */
+html, body, #root {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.portal-shell {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+  max-width: 72%;
+}
+
+.welcome-content h1 {
+  font-size: clamp(34px, 4vw, 52px);
+}
+
+.uganda-map {
+  right: 5%;
+  width: clamp(85px, 10vw, 125px);
+  z-index: 1;
+  opacity: 0.55;
+}
+
+.uganda-map img {
+  max-height: 125px;
+  filter: brightness(0) saturate(100%)
+          invert(77%) sepia(73%) saturate(650%)
+          hue-rotate(3deg) brightness(95%);
+}
+
+.welcome-image {
+  opacity: 0.48;
+}
+
+@media (max-width: 600px) {
+  .welcome-content {
+    max-width: 85%;
+  }
+
+  .uganda-map {
+    width: 65px;
+    right: 10px;
+  }
+}
+
+/* Uganda geographical outline watermark */
+.welcome-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.welcome-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 5%;
+  transform: translateY(-50%);
+  width: clamp(150px, 19vw, 245px);
+  height: 90%;
+  background-image: url('/images/uganda-outline.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.17;
+  pointer-events: none;
+  filter: brightness(0) saturate(100%)
+    invert(77%) sepia(73%) saturate(650%)
+    hue-rotate(3deg) brightness(95%);
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+  max-width: 75%;
+}
+
+@media (max-width: 600px) {
+  .welcome-panel::after {
+    right: 2%;
+    width: 100px;
+    opacity: 0.13;
+  }
+
+  .welcome-content {
+    max-width: 90%;
+  }
+}
+
+/* ==========================================
+   UGANDA REFUGEE MANAGEMENT BACKGROUND
+   Repeating geographical watermark pattern
+   ========================================== */
+
+body {
+  position: relative;
+  background-color: #090a09;
+  background-image:
+    radial-gradient(
+      circle,
+      rgba(232, 188, 30, 0.10) 1px,
+      transparent 1.4px
+    );
+  background-size: 24px 24px;
+}
+
+/* Repeated Uganda map watermark across page */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg');
+
+  background-repeat: no-repeat;
+
+  background-position:
+    8% 18%,
+    88% 22%,
+    15% 78%,
+    91% 82%;
+
+  background-size:
+    115px,
+    145px,
+    130px,
+    105px;
+
+  opacity: 0.045;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+/* Keep all portal content above the pattern */
+.portal-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Remove the oversized single map from the hero */
+.welcome-panel::after {
+  display: none;
+}
+
+/* =========================================
+   FIXED PORTAL APPEARANCE
+   Independent of macOS Light/Dark Mode
+   ========================================= */
+
+:root {
+  color-scheme: dark !important;
+  background-color: #090a09 !important;
+  color: #f7f4eb !important;
+
+  --gold: #e8bc1e;
+  --gold-soft: #c9a43b;
+  --ivory: #f7f4eb;
+}
+
+html {
+  color-scheme: dark !important;
+  background: #090a09 !important;
+}
+
+body {
+  background-color: #090a09 !important;
+  color: #f7f4eb !important;
+}
+
+/* Prevent system appearance from changing portal colours */
+@media (prefers-color-scheme: light),
+       (prefers-color-scheme: dark) {
+  html,
+  body,
+  #root,
+  .portal-shell {
+    background-color: #090a09 !important;
+    color: #f7f4eb !important;
+  }
+
+  .application-card {
+    background: linear-gradient(155deg, #23231c, #131411) !important;
+    color: #f7f4eb !important;
+  }
+
+  .application-title {
+    color: #f7f4eb !important;
+  }
+
+  .portal-header,
+  .portal-footer {
+    color: #f7f4eb !important;
+  }
+}
+
+/* Preserve colours when browser applies forced colour adjustments */
+.portal-shell,
+.portal-shell * {
+  forced-color-adjust: none;
+}
+
+/* ==========================================
+   UGANDA IDENTITY – SOFT VISUAL DETAILS
+   ========================================== */
+
+/* Fixed dark appearance */
+:root,
+html {
+  color-scheme: dark !important;
+  background-color: #090a09 !important;
+}
+
+/* Soft Uganda-inspired geographical background */
+body {
+  background-color: #090a09 !important;
+  background-image:
+    radial-gradient(
+      ellipse at 85% 18%,
+      rgba(232, 188, 30, 0.055),
+      transparent 32%
+    ),
+    radial-gradient(
+      ellipse at 10% 85%,
+      rgba(184, 36, 43, 0.035),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle,
+      rgba(232, 188, 30, 0.11) 0.7px,
+      transparent 1px
+    );
+
+  background-size:
+    auto,
+    auto,
+    25px 25px;
+  background-attachment: fixed;
+}
+
+/* Gentle geographical contour lines in hero */
+.welcome-panel {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.welcome-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background:
+    repeating-radial-gradient(
+      ellipse at 88% 50%,
+      transparent 0,
+      transparent 28px,
+      rgba(232, 188, 30, 0.075) 29px,
+      transparent 30px,
+      transparent 43px
+    );
+
+  opacity: 0.55;
+}
+
+/* Uganda map watermark across the page */
+body::before {
+  background-image:
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg');
+
+  background-repeat: no-repeat;
+
+  background-position:
+    8% 18%,
+    88% 22%,
+    15% 78%,
+    91% 82%;
+
+  background-size:
+    115px,
+    145px,
+    130px,
+    105px;
+
+  opacity: 0.045;
+}
+
+/* Lake Victoria-inspired soft ripple detail */
+.portal-main {
+  position: relative;
+}
+
+.applications-section {
+  position: relative;
+}
+
+.applications-section::after {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 95px;
+  right: 1%;
+  bottom: -120px;
+  pointer-events: none;
+
+  background:
+    repeating-radial-gradient(
+      ellipse at center,
+      transparent 0 10px,
+      rgba(232, 188, 30, 0.09) 11px 12px,
+      transparent 13px 20px
+    );
+
+  opacity: 0.5;
+}
+
+/* Small Uganda tricolour identity accent */
+.brand-emblem {
+  position: relative;
+  overflow: hidden;
+}
+
+.brand-emblem::after {
+  content: "";
+  position: absolute;
+  width: 17px;
+  height: 3px;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  background: linear-gradient(
+    to right,
+    #111111 0 33.33%,
+    #f5d51b 33.33% 66.66%,
+    #d92332 66.66% 100%
+  );
+
+  border-radius: 2px;
+}
+
+/* Keep application cards clean and readable */
+.application-card {
+  position: relative;
+  z-index: 1;
+  backdrop-filter: blur(3px);
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  body::before {
+    background-size: 75px, 85px, 80px, 70px;
+    opacity: 0.035;
+  }
+
+  .welcome-panel::before {
+    opacity: 0.3;
+  }
+}
+
+/* ==========================================
+   VISIBLE UGANDA MAP BACKGROUND PATTERN
+   ========================================== */
+
+body {
+  position: relative;
+  background-color: #090a09 !important;
+  background-image:
+    radial-gradient(circle, rgba(232,188,30,.10) 1px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+}
+
+/* Repeated Uganda geographical map images */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg');
+
+  background-repeat: no-repeat;
+
+  background-position:
+    4% 18%,
+    93% 15%,
+    8% 75%,
+    90% 83%,
+    48% 95%,
+    53% 5%;
+
+  background-size:
+    125px,
+    155px,
+    105px,
+    135px,
+    95px,
+    85px;
+
+  opacity: 0.13;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+/* Keep page content above the map pattern */
+.portal-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Larger Uganda map inside hero banner */
+.welcome-panel::after {
+  display: block;
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 6%;
+  transform: translateY(-50%);
+  width: 175px;
+  height: 85%;
+  background-image: url('/images/uganda-outline.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.22;
+  pointer-events: none;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Preserve background visibility without reducing text contrast */
+.application-card {
+  background: rgba(24, 24, 19, 0.94) !important;
+}
+
+@media (max-width: 600px) {
+  body::before {
+    background-size: 65px, 75px, 60px, 70px, 55px, 50px;
+    opacity: 0.09;
+  }
+
+  .welcome-panel::after {
+    width: 85px;
+    right: 3%;
+    opacity: 0.15;
+  }
+}
+
+/* ==========================================
+   FINAL UGANDA GEOGRAPHICAL BACKGROUND
+   No circular contour patterns
+   ========================================== */
+
+/* Remove the previous contour-line effect */
+.welcome-panel::before {
+  display: none !important;
+}
+
+/* Page background: Uganda maps and connection routes */
+body {
+  background-color: #090a09 !important;
+  background-image:
+    radial-gradient(
+      circle,
+      rgba(232,188,30,.09) .8px,
+      transparent 1.3px
+    );
+  background-size: 30px 30px;
+  background-attachment: fixed;
+}
+
+/* Repeated Uganda geographical outlines */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg');
+
+  background-repeat: no-repeat;
+  background-position:
+    5% 20%,
+    93% 18%,
+    8% 82%,
+    91% 80%;
+
+  background-size:
+    120px,
+    145px,
+    105px,
+    125px;
+
+  opacity: .095;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+/* Dotted geographical connections */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image: url('/images/uganda-network.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+
+  opacity: .20;
+}
+
+/* Keep content above background */
+.portal-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Large Uganda map in the welcome banner */
+.welcome-panel::after {
+  display: block !important;
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 5%;
+  transform: translateY(-50%);
+  width: 165px;
+  height: 85%;
+
+  background-image: url('/images/uganda-outline.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+
+  opacity: .20;
+  pointer-events: none;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+/* Subtle Lake Victoria accent */
+.welcome-panel {
+  background-image:
+    radial-gradient(
+      ellipse 95px 48px at 88% 88%,
+      rgba(65,125,145,.12),
+      transparent 75%
+    );
+}
+
+/* Keep the heading and cards readable */
+.welcome-content {
+  position: relative;
+  z-index: 2;
+}
+
+.application-card {
+  position: relative;
+  z-index: 1;
+  background: rgba(24,24,19,.96) !important;
+}
+
+@media (max-width: 600px) {
+  body::before {
+    background-size: 65px,75px,60px,70px;
+    opacity: .07;
+  }
+
+  body::after {
+    opacity: .10;
+  }
+
+  .welcome-panel::after {
+    width: 85px;
+    right: 3%;
+    opacity: .14;
+  }
+}
+
+/* ==========================================
+   VISIBLE UGANDA MAP BACKGROUND PATTERN
+   ========================================== */
+
+body {
+  position: relative;
+  background-color: #090a09 !important;
+  background-image:
+    radial-gradient(circle, rgba(232,188,30,.10) 1px, transparent 1.5px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+}
+
+/* Repeated Uganda geographical map images */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg'),
+    url('/images/uganda-outline.svg');
+
+  background-repeat: no-repeat;
+
+  background-position:
+    4% 18%,
+    93% 15%,
+    8% 75%,
+    90% 83%,
+    48% 95%,
+    53% 5%;
+
+  background-size:
+    125px,
+    155px,
+    105px,
+    135px,
+    95px,
+    85px;
+
+  opacity: 0.13;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+/* Keep page content above the map pattern */
+.portal-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Larger Uganda map inside hero banner */
+.welcome-panel::after {
+  display: block;
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 6%;
+  transform: translateY(-50%);
+  width: 175px;
+  height: 85%;
+  background-image: url('/images/uganda-outline.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.22;
+  pointer-events: none;
+
+  filter:
+    brightness(0)
+    saturate(100%)
+    invert(77%)
+    sepia(73%)
+    saturate(650%)
+    hue-rotate(3deg);
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+}
+
+/* Preserve background visibility without reducing text contrast */
+.application-card {
+  background: rgba(24, 24, 19, 0.94) !important;
+}
+
+@media (max-width: 600px) {
+  body::before {
+    background-size: 65px, 75px, 60px, 70px, 55px, 50px;
+    opacity: 0.09;
+  }
+
+  .welcome-panel::after {
+    width: 85px;
+    right: 3%;
+    opacity: 0.15;
+  }
+}
+
+/* Dashboard: perfectly centered application icons */
+.dashboard-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 190px) !important;
+  justify-content: center !important;
+  justify-items: center !important;
+  align-items: start !important;
+  width: 100% !important;
+  margin: 35px auto 0 !important;
+  gap: 45px !important;
+}
+
+.dashboard-grid > * {
+  justify-self: center !important;
+  text-align: center !important;
+}
+
+/* Dashboard: themed Back button */
+.dashboard-back {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: fit-content !important;
+  min-width: 180px;
+  margin: 38px auto 0 !important;
+  padding: 12px 25px !important;
+  border: 1px solid #b9d8f5 !important;
+  border-radius: 30px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #174b91 !important;
+  text-decoration: none !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 5px 16px rgba(36, 105, 175, 0.12) !important;
+  transition: all 0.25s ease !important;
+}
+
+.dashboard-back:hover {
+  background: #1764c0 !important;
+  color: white !important;
+  border-color: #1764c0 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 18px rgba(36, 105, 175, 0.2) !important;
+}
+
+@media (max-width: 600px) {
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(130px, 160px)) !important;
+    gap: 20px !important;
+  }
+}
+
