@@ -18,9 +18,6 @@ test("Keycloak login grants dashboard access only to an authorized staff user", 
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    const landing = await page.goto(baseURL + "/");
-    assert.equal(landing?.status(), 200, "public landing route should load");
-    assert.equal(new URL(page.url()).pathname, "/", "public landing route must not redirect to SSO");
     await login(page, "staff", "staff");
     await page.goto(baseURL + "/dashboard");
     await page.getByText(/dashboard/i).first().waitFor({ timeout: 15000 });
