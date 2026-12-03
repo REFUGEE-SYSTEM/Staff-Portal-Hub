@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const baseURL = process.env.PORTAL_E2E_URL || "http://127.0.0.1:5173";
-const keycloakURL = process.env.KEYCLOAK_E2E_URL || "http://127.0.0.1:8280";
 
 async function login(page, username, password) {
   await page.goto(baseURL + "/dashboard");
@@ -19,8 +18,9 @@ test("Keycloak login grants dashboard access only to an authorized staff user", 
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await page.goto(baseURL + "/");
-    await assert.doesNotReject(() => page.getByText(/refugee management system/i).first().waitFor({ timeout: 10000 }));
+    const landing = await page.goto(baseURL + "/");
+    assert.equal(landing?.status(), 200, "public landing route should load");
+    assert.equal(new URL(page.url()).pathname, "/", "public landing route must not redirect to SSO");
     await login(page, "staff", "staff");
     await page.goto(baseURL + "/dashboard");
     await page.getByText(/dashboard/i).first().waitFor({ timeout: 15000 });
