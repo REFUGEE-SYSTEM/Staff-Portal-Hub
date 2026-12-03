@@ -8,8 +8,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: staff-portal-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep push and pull_request validation independent. A branch push must not
+  # cancel the merge-ref run for the PR (or vice versa).
+  group: staff-portal-ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 jobs:
   portal:
     runs-on: ubuntu-latest
@@ -32,7 +34,7 @@ jobs:
         run: npm run lint
       - name: Install browser test runtime
         run: |
-          npm install --no-save playwright
+          npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
       - name: Start isolated Keycloak realm
         run: |
