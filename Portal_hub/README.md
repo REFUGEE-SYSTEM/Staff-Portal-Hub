@@ -35,6 +35,6 @@ All 6 tile URLs are configured in [src/config/applications.ts](src/config/applic
 | Intake Form | `VITE_URL_INTAKE` | `http://localhost:3150/en/intake-form/refugee/new/c0000000-0000-0000-0000-000000000002` |
 | Registry | `VITE_URL_REGISTRY` | `http://localhost:3150/en` |
 | PBMS | `VITE_URL_PBMS` | `http://localhost:8369/web` |
-| G2P Bridge | `VITE_URL_BRIDGE_DASHBOARD` | `http://localhost:8088/superset/dashboard/g2p-bridge-payments/` |
+| G2P Bridge | `VITE_URL_BRIDGE_DASHBOARD` | `http://localhost:8483/` |
 | Registry Dashboard | `VITE_URL_REGISTRY_DASHBOARD` | `http://127.0.0.1:8481` |
 | PBMS Dashboard | `VITE_URL_PBMS_DASHBOARD` | `http://127.0.0.1:8482` |
