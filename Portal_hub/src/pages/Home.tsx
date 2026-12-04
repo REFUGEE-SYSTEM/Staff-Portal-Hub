@@ -9,8 +9,17 @@ import { ChartNoAxesCombined, LogIn, ShieldAlert } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 
 export default function Home() {
-  const { ready, authenticated, authError, sessionExpired, login, hasAnyRole } =
-    useAuth();
+  const {
+    ready,
+    authenticated,
+    authError,
+    sessionExpired,
+    login,
+    hasAnyRole,
+    displayName,
+    username,
+    roles,
+  } = useAuth();
   const visibleApplications = applications.filter((app) =>
     hasAnyRole(app.requiredRoles)
   );
@@ -22,6 +31,22 @@ export default function Home() {
 
       <div className="portal-main">
         <WelcomeBanner />
+
+        {authenticated && (
+          <div className="portal-welcome">
+            Welcome back, <strong>{displayName || username || "Staff Member"}</strong>
+            <span className="user-role">
+              {roles.includes("portal_admin")
+                ? "Portal Administrator"
+                : [
+                    roles.includes("portal_registry") ? "Registry User" : "",
+                    roles.includes("portal_pbms") ? "PBMS User" : "",
+                    roles.includes("portal_intake") ? "Intake User" : "",
+                    roles.includes("portal_dashboard") ? "Dashboard User" : "",
+                  ].filter(Boolean).join(" & ") || "Staff User"}
+            </span>
+          </div>
+        )}
 
         {ready && !authenticated && (authError || sessionExpired) && (
           <section className="portal-login-card portal-login-card--inline" role="alert">

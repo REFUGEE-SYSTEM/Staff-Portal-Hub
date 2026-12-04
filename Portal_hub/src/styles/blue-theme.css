@@ -1034,3 +1034,151 @@ body {
   min-height: 100vh !important;
   background: transparent !important;
 }
+
+
+/* ===== PORTAL HUB FINAL UI IMPROVEMENTS ===== */
+
+/* Larger application icons */
+.application-icon {
+  width: 105px !important;
+  height: 105px !important;
+  border-radius: 30px !important;
+}
+
+/* Keep icons balanced on mobile */
+@media (max-width: 600px) {
+  .application-icon {
+    width: 85px !important;
+    height: 85px !important;
+    border-radius: 25px !important;
+  }
+}
+
+/* Smooth complete application card hover */
+.application-card {
+  transition: transform .3s ease,
+              box-shadow .3s ease,
+              border-color .3s ease !important;
+}
+
+.application-card:hover {
+  transform: translateY(-8px) scale(1.025) !important;
+  box-shadow: 0 16px 30px rgba(15, 65, 125, .20) !important;
+  border-color: rgba(35, 112, 190, .45) !important;
+}
+
+.application-card:hover .application-icon {
+  transform: translateY(-4px) scale(1.05);
+}
+
+/* More breathing space below hero banner */
+.applications-section {
+  padding-top: 55px !important;
+}
+
+/* Welcome message styling */
+.portal-welcome {
+  text-align: center;
+  color: #12366d;
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 auto 22px;
+}
+
+.portal-welcome strong {
+  color: #082653;
+  font-weight: 800;
+}
+
+.portal-welcome .user-role {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: rgba(35, 112, 190, .10);
+  color: #164b91;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ===== END PORTAL HUB IMPROVEMENTS ===== */
+
+
+
+/* Portal welcome and application typography adjustments */
+.portal-welcome {
+  font-size: 19px !important;
+  font-weight: 600 !important;
+}
+
+.portal-welcome .user-role {
+  display: none !important;
+}
+
+.applications-section .section-heading {
+  font-size: 30px !important;
+}
+
+.application-card {
+  font-size: 12px !important;
+}
+
+.application-card > span:not(.application-icon) {
+  font-size: 12px !important;
+}
+
+
+/* Final portal layout alignment and sizing */
+.portal-welcome {
+  font-size: 19px !important;
+  line-height: 1.5 !important;
+  margin: 8px 0 0 !important;
+  text-align: center !important;
+}
+
+.applications-section {
+  padding-top: 34px !important;
+}
+
+.applications-section .section-heading {
+  font-size: 28px !important;
+  line-height: 1.2 !important;
+  margin-bottom: 22px !important;
+}
+
+.applications-section .application-icon {
+  width: 72px !important;
+  height: 72px !important;
+  min-width: 72px !important;
+  min-height: 72px !important;
+}
+
+.applications-section .application-icon svg {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+.applications-section .application-card {
+  gap: 8px !important;
+  text-align: center !important;
+}
+
+.applications-section .application-card > span:not(.application-icon) {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+
+@media (max-width: 768px) {
+  .applications-section .application-icon {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    min-height: 64px !important;
+  }
+
+  .applications-section .section-heading {
+    font-size: 24px !important;
+  }
+}

@@ -15,7 +15,9 @@
       { "name": "portal_pbms", "description": "Access PBMS application" },
       { "name": "portal_dashboard", "description": "Access Dashboard applications" },
       { "name": "pbms_staff", "description": "PBMS Staff: create programs, enrolment cycles, and disbursement cycles" },
-      { "name": "pbms_approver", "description": "PBMS Approver: approve or reject enrolment and disbursement cycles" }
+      { "name": "pbms_approver", "description": "PBMS Approver: approve or reject enrolment and disbursement cycles" },
+      { "name": "pbms_disbursement_approver", "description": "PBMS Disbursement Approver: approve or reject disbursement cycles only" },
+      { "name": "pbms_admin", "description": "PBMS System Administrator: manage users, roles, programs, master data, and system config (no approvals)" }
     ]
   },
   "clients": [
@@ -32,15 +34,23 @@
       "baseUrl": "http://localhost:5173/",
       "redirectUris": [
         "http://localhost:5173/*",
-        "http://127.0.0.1:5173/*"
+        "http://127.0.0.1:5173/*",
+        "http://localhost:5174/*",
+        "http://127.0.0.1:5174/*",
+        "http://localhost:4173/*",
+        "http://127.0.0.1:4173/*"
       ],
       "webOrigins": [
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://127.0.0.1:5173/*",
+        "post.logout.redirect.uris": "http://localhost:5173/*##http://127.0.0.1:5173/*##http://localhost:5174/*##http://127.0.0.1:5174/*##http://localhost:4173/*##http://127.0.0.1:4173/*",
         "backchannel.logout.session.required": "true"
       },
       "defaultClientScopes": [
@@ -54,28 +64,6 @@
     }
   ],
   "users": [
-    {
-      "username": "admin",
-      "enabled": true,
-      "emailVerified": true,
-      "firstName": "Portal",
-      "lastName": "Admin",
-      "email": "admin@refugee.local",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "admin",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "default-roles-refugee",
-        "portal_intake",
-        "portal_registry",
-        "portal_pbms",
-        "portal_dashboard"
-      ]
-    },
     {
       "username": "staff",
       "enabled": true,
@@ -100,26 +88,6 @@
       ]
     },
     {
-      "username": "approver",
-      "enabled": true,
-      "emailVerified": true,
-      "firstName": "PBMS",
-      "lastName": "Approver",
-      "email": "approver@example.com",
-      "credentials": [
-        {
-          "type": "password",
-          "value": "approver",
-          "temporary": false
-        }
-      ],
-      "realmRoles": [
-        "default-roles-refugee",
-        "portal_pbms",
-        "pbms_approver"
-      ]
-    },
-    {
       "username": "alex.carter",
       "enabled": true,
       "emailVerified": true,
@@ -136,7 +104,8 @@
       "realmRoles": [
         "default-roles-refugee",
         "portal_registry",
-        "portal_pbms"
+        "portal_pbms",
+        "pbms_approver"
       ]
     }
   ]

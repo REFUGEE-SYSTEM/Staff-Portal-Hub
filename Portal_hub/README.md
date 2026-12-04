@@ -4,19 +4,17 @@ React + TypeScript + Vite landing page for the Refugee Management System (Uganda
 
 ## Development
 
-1. Ensure the Refugee Registry Keycloak server is running at `http://localhost:8280` (realm `refugee`, client `portal-hub`). If you are running `Portal_hub` standalone without the Registry stack, you can start a local Keycloak container:
-   ```bash
-   docker compose -f docker-compose.keycloak.yml up -d
-   ```
+1. Ensure Keycloak is running at `http://localhost:8280` (either from the Refugee Registry stack or standalone via `docker compose -f docker-compose.keycloak.yml up -d`).
    Default local dev logins: `staff` / `staff` or `alex.carter` / `staff` (Keycloak Admin Console: `http://localhost:8280`, `admin` / `admin`).
-2. Optionally copy `.env.example` to `.env` if you need custom Keycloak or application URLs:
-   ```bash
-   cp .env.example .env
-   ```
-3. Start the dev server on `http://localhost:5173` (Keycloak's `portal-hub` client allows `http://localhost:5173/*`):
+2. Install dependencies and start the dev server on `http://localhost:5173`:
    ```bash
    npm install
-   npm run dev -- --host localhost --port 5173
+   npm run dev
+   ```
+   Running `npm run dev` automatically provisions the `portal-hub` OIDC client, `portal_*` / `pbms_*` realm roles, and demo users from [keycloak/refugee-realm.json](keycloak/refugee-realm.json) into Keycloak (you can also run `npm run setup:sso` anytime).
+3. Optionally copy `.env.example` to `.env` if you need custom Keycloak, admin credentials, or application URLs:
+   ```bash
+   cp .env.example .env
    ```
 
 ## Build & Lint

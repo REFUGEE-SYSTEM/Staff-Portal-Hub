@@ -51,7 +51,7 @@ function getKeycloakConnectionError(): string {
   if (!hasPkceWebCrypto()) {
     return "Keycloak PKCE login requires http://localhost:5173 or HTTPS (Web Crypto API is unavailable on this URL).";
   }
-  return `Unable to reach Keycloak SSO at ${keycloakConfig.url} (realm "${keycloakConfig.realm}"). Please ensure Keycloak is running and access the portal at http://localhost:5173.`;
+  return `Unable to reach Keycloak SSO at ${keycloakConfig.url} (realm "${keycloakConfig.realm}", client "${keycloakConfig.clientId}"). Ensure Keycloak is running and run "npm run setup:sso" in Portal_hub if the client is not registered yet.`;
 }
 
 function extractUserProfile(): AuthenticatedUser {
@@ -67,7 +67,9 @@ function extractUserProfile(): AuthenticatedUser {
       })
     | undefined;
 
-  if (!token) return EMPTY_USER;
+  if (!token) {
+    return EMPTY_USER;
+  }
 
   const username =
     typeof token.preferred_username === "string"
@@ -88,7 +90,6 @@ function extractUserProfile(): AuthenticatedUser {
 
   const collectedRoles = new Set<string>();
   const realmRoles = token.realm_access?.roles;
-
   if (Array.isArray(realmRoles)) {
     for (const role of realmRoles) {
       if (typeof role === "string" && !IGNORED_REALM_ROLES.has(role)) {
@@ -102,7 +103,6 @@ function extractUserProfile(): AuthenticatedUser {
     typeof clientId === "string"
       ? token.resource_access?.[clientId]?.roles
       : undefined;
-
   if (Array.isArray(clientRoles)) {
     for (const role of clientRoles) {
       if (typeof role === "string" && !IGNORED_REALM_ROLES.has(role)) {
@@ -121,6 +121,7 @@ function extractUserProfile(): AuthenticatedUser {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Share initialization between React StrictMode development mounts.
 let initialization: Promise<boolean> | undefined;
 let initialized = false;
 
@@ -198,7 +199,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .updateToken(30)
         .then((refreshed) => {
           if (!mounted) return;
-          if (refreshed) syncProfile();
+          if (refreshed) {
+            syncProfile();
+          }
         })
         .catch(() => {
           if (!mounted) return;
@@ -222,7 +225,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
 
         setAuthenticated(isAuthenticated);
-
         if (isAuthenticated) {
           setUser(extractUserProfile());
           setAuthError(null);
@@ -230,7 +232,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           resetSession();
         }
-
         setReady(true);
       })
       .catch(() => {
@@ -249,15 +250,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [resetSession, syncProfile]);
 
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated) {
+      return;
+    }
 
     const intervalId = window.setInterval(() => {
-      if (!keycloak.authenticated) return;
+      if (!keycloak.authenticated) {
+        return;
+      }
 
       void keycloak
         .updateToken(60)
         .then((refreshed) => {
-          if (refreshed) syncProfile();
+          if (refreshed) {
+            syncProfile();
+          }
         })
         .catch(() => {
           resetSession();
@@ -273,7 +280,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void keycloak
           .updateToken(30)
           .then((refreshed) => {
-            if (refreshed) syncProfile();
+            if (refreshed) {
+              syncProfile();
+            }
           })
           .catch(() => {
             resetSession();
@@ -334,7 +343,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetSession();
     setAuthError(null);
     setSessionExpired(false);
-
     try {
       await keycloak.logout({
         redirectUri: window.location.origin + "/",
@@ -357,7 +365,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const refreshed = await keycloak.updateToken(30);
-      if (refreshed) syncProfile();
+      if (refreshed) {
+        syncProfile();
+      }
       return true;
     } catch {
       resetSession();
