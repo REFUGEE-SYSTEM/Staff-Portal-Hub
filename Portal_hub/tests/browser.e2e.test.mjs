@@ -46,7 +46,7 @@ test("Keycloak user without dashboard role is denied", async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await login(page, "approver", "approver");
+    await login(page, "alex.carter", "staff");
     await page.getByRole("alert").getByText(/access denied/i).waitFor({
       state: "visible",
       timeout: 15000,
