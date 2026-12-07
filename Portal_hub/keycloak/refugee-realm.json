@@ -107,6 +107,29 @@
         "portal_pbms",
         "pbms_approver"
       ]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Portal",
+      "lastName": "Administrator",
+      "email": "admin@refugee.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-refugee",
+        "portal_intake",
+        "portal_registry",
+        "portal_pbms",
+        "portal_dashboard",
+        "pbms_admin"
+      ]
     }
   ]
 }
