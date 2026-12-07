@@ -101,7 +101,7 @@ export const dashboardApplications: ApplicationTile[] = [
     icon: Network,
     href:
       import.meta.env.VITE_URL_BRIDGE_DASHBOARD ||
-      "http://localhost:8483/",
+      "http://127.0.0.1:8483",
     ssoSupported: isSsoEnabled(import.meta.env.VITE_SSO_BRIDGE_DASHBOARD),
     authStatusLabel: isSsoEnabled(import.meta.env.VITE_SSO_BRIDGE_DASHBOARD)
       ? "Keycloak SSO"

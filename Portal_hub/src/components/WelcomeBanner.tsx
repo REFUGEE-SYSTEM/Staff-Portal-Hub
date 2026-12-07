@@ -10,7 +10,7 @@ export default function WelcomeBanner() {
         <h1>Refugee Management System</h1>
 
         <p className="welcome-description">
-          Government of Uganda <span>·</span> Staff Portal
+          Staff Portal
         </p>
       </div>
     </section>
