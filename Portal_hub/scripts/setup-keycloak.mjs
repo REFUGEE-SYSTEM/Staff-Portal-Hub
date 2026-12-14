@@ -40,6 +40,10 @@ const fileEnv = {};
 loadEnvFile(path.join(PORTAL_DIR, ".env"), fileEnv);
 loadEnvFile(path.join(PORTAL_DIR, ".env.example"), fileEnv);
 loadEnvFile(
+  path.resolve(PORTAL_DIR, "../../Refugee-Registry/.env"),
+  fileEnv
+);
+loadEnvFile(
   path.resolve(PORTAL_DIR, "../repositories/Refugee-Registry/.env"),
   fileEnv
 );

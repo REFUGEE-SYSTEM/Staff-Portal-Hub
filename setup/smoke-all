@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Runs existing smoke tests and verifies the cross-module end-to-end chain.
+# Usage: bash smoke-all [--root <dir>]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --root) ROOT_DIR="$2"; shift 2 ;;
+    -h|--help)
+      echo "Usage: bash smoke-all [--root <dir>]"
+      exit 0
+      ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+FAIL=0
+pass() { printf '[PASS] %s\n' "$1"; }
+fail() { printf '[FAIL] %s\n' "$1" >&2; FAIL=1; }
+skip() { printf '[SKIP] %s\n' "$1"; }
+
+run_smoke() {
+  local label="$1" dir="$2" script="$3"
+  printf '\n=== Running %s ===\n' "$label"
+  if (cd "$ROOT_DIR/$dir" && bash "$script"); then
+    pass "$label"
+  else
+    fail "$label"
+  fi
+}
+
+# 1. Existing per-repo smoke tests
+run_smoke "Refugee-Registry smoke-test" "Refugee-Registry" "scripts/smoke-test.sh"
+run_smoke "Refugee-SPAR smoke-test" "Refugee-SPAR" "scripts/smoke-test.sh"
+run_smoke "Refugee-G2P-Bridge smoke-test" "Refugee-G2P-Bridge" "scripts/smoke-test.sh"
+run_smoke "Refugee-Dashboard smoke-test" "Refugee-Dashboard" "scripts/smoke-test.sh"
+
+# 2. Cross-module flow checks (read-only)
+printf '\n=== Cross-Module End-to-End Flow Checks ===\n'
+
+check_http() {
+  local label="$1" url="$2" expect="$3"
+  local code
+  code="$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' --max-time 5 "$url" || echo "000")"
+  if [[ "$code" =~ $expect ]]; then
+    pass "$label (HTTP $code)"
+  else
+    fail "$label (expected HTTP ~$expect, got $code at $url)"
+  fi
+}
+
+# Registry UI & Staff API
+check_http "Registry UI reachable" "http://localhost:3150/en" "^(200|301|302|307|308)$"
+check_http "Registry Staff API reachable" "http://localhost:8271/ping" "^200$"
+
+# PBMS Odoo & Staff API /programs (route exists if 200 or 401/403, NOT 404/000)
+check_http "PBMS Odoo login reachable" "http://localhost:8369/web/login" "^(200|302|303)$"
+check_http "PBMS Staff API /programs route exists" "http://localhost:8350/programs" "^(200|401|403)$"
+
+# SPAR Mapper & Bene APIs
+check_http "SPAR Mapper API ping" "http://localhost:8390/ping" "^200$"
+check_http "SPAR Bene API ping" "http://localhost:8391/ping" "^200$"
+
+# Bridge Partner API & Example Bank
+check_http "Bridge Partner API ping" "http://localhost:8395/ping" "^200$"
+check_http "Example Bank API ping" "http://localhost:8396/ping" "^200$"
+
+# Dashboard API & UIs
+check_http "Dashboard API ping" "http://127.0.0.1:8480/ping" "^200$"
+check_http "Dashboard Registry UI" "http://127.0.0.1:8481/" "^200$"
+check_http "Dashboard PBMS UI" "http://127.0.0.1:8482/" "^200$"
+check_http "Dashboard Bridge UI" "http://127.0.0.1:8483/" "^200$"
+
+# Keycloak OIDC discovery for shared 'refugee' realm
+check_http "Keycloak refugee realm OIDC discovery" "http://localhost:8280/realms/refugee/.well-known/openid-configuration" "^200$"
+
+# Database-level cross-repo flow check (Registry -> PBMS -> SPAR -> Bridge)
+for pair in \
+  "Registry has refugee table:refugee-registry-postgres-1:postgres:refugee_registry_db:SELECT count(*) FROM g2p_register_refugees;" \
+  "PBMS has programs:refugee-pbms-postgres-1:pbmsuser:pbmsdb:SELECT count(*) FROM g2p_program_definition;" \
+  "SPAR has id_fa_mappings:refugee-spar-postgres-1:sparuser:spardb:SELECT count(*) FROM id_fa_mappings;" \
+  "Bridge has disbursement_envelopes:refugee-g2p-bridge-postgres-1:bridgeuser:g2pbridgedb:SELECT count(*) FROM disbursement_envelopes;"; do
+  IFS=: read -r label ctr user db sql <<< "$pair"
+  if out="$(docker exec -i "$ctr" psql -U "$user" -d "$db" -tAc "$sql" 2>/dev/null)"; then
+    pass "$label (count=${out//[[:space:]]/})"
+  else
+    fail "$label (query failed on $ctr/$db)"
+  fi
+done
+
+skip "Interactive browser login through Staff-Portal-Hub PKCE (http://localhost:5173) — verify manually in a browser"
+
+printf '\n=== Summary ===\n'
+if [[ "$FAIL" -eq 0 ]]; then
+  echo "All automated checks PASSED."
+else
+  echo "One or more checks FAILED." >&2
+fi
+exit "$FAIL"

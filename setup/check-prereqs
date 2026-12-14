@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Checks prerequisites for running the 6-repo Refugee System locally.
+# Supported OSes: Linux, macOS (Intel & Apple Silicon), Windows (via WSL2).
+# Usage: bash check-prereqs [--allow-running] [--root <dir>]
+
+ALLOW_RUNNING=0
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --allow-running) ALLOW_RUNNING=1; shift ;;
+    --root) ROOT_DIR="$2"; shift 2 ;;
+    -h|--help)
+      echo "Usage: bash check-prereqs [--allow-running] [--root <dir>]"
+      exit 0
+      ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+FAIL=0
+WARN=0
+pass() { printf '[PASS] %s\n' "$1"; }
+warn() { printf '[WARN] %s\n' "$1"; WARN=$((WARN + 1)); }
+fail() { printf '[FAIL] %s\n       Fix: %s\n' "$1" "$2" >&2; FAIL=1; }
+
+UNAME_S="$(uname -s)"
+UNAME_M="$(uname -m)"
+OS_DESC="${UNAME_S} (${UNAME_M})"
+if [[ -f /proc/version ]] && grep -qi microsoft /proc/version 2>/dev/null; then
+  OS_DESC="Windows WSL2 / ${UNAME_S} (${UNAME_M})"
+fi
+printf '=== Refugee System Prerequisites Check (%s) ===\n' "$OS_DESC"
+
+# 1. Required CLI tools
+for tool_spec in \
+  "bash:Install GNU bash (Linux: apt install bash; macOS: built-in or brew install bash)" \
+  "git:Install git (https://git-scm.com/downloads)" \
+  "curl:Install curl (Linux: apt install curl; macOS: brew install curl)" \
+  "python3:Install Python 3.10+ (https://www.python.org/downloads/)" \
+  "node:Install Node.js 18+ (https://nodejs.org/)" \
+  "npm:Install npm (bundled with Node.js 18+)" \
+  "docker:Install Docker Engine / Docker Desktop (https://docs.docker.com/get-docker/)"; do
+  tool="${tool_spec%%:*}"
+  fix="${tool_spec#*:}"
+  if command -v "$tool" >/dev/null 2>&1; then
+    pass "Found ${tool}: $(command -v "$tool")"
+  else
+    fail "Missing required tool: ${tool}" "$fix"
+  fi
+done
+
+# 2. Tool versions
+if command -v python3 >/dev/null 2>&1; then
+  py_ver="$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}")')"
+  if python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)'; then
+    pass "Python version ${py_ver} (>= 3.10)"
+  else
+    fail "Python ${py_ver} is too old (need >= 3.10)" "Upgrade Python to 3.10+"
+  fi
+fi
+
+if command -v node >/dev/null 2>&1; then
+  node_major="$(node -p 'parseInt(process.versions.node.split(".")[0], 10)')"
+  if [[ "$node_major" -ge 18 ]]; then
+    pass "Node.js version $(node -v) (>= 18)"
+  else
+    fail "Node.js $(node -v) is too old (need >= 18 for native fetch)" "Upgrade Node.js to 18 LTS or 20 LTS"
+  fi
+fi
+
+if command -v docker >/dev/null 2>&1; then
+  if docker compose version >/dev/null 2>&1; then
+    pass "Docker Compose plugin: $(docker compose version --short 2>/dev/null || docker compose version)"
+  else
+    fail "Docker Compose v2 plugin not found" "Install docker-compose-plugin (or upgrade Docker Desktop)"
+  fi
+
+  if docker info >/dev/null 2>&1; then
+    pass "Docker daemon is reachable"
+  else
+    fail "Docker daemon is not running or inaccessible" "Start Docker Desktop / systemctl start docker, and ensure your user is in the docker group"
+  fi
+fi
+
+# 3. CPU Architecture check
+if [[ "$UNAME_M" == "arm64" || "$UNAME_M" == "aarch64" ]]; then
+  warn "ARM64 CPU detected: Refugee-Registry forces platform: linux/amd64 on keycloak & id-generator. Ensure Rosetta/QEMU emulation is enabled in Docker Desktop."
+fi
+
+# 4. RAM check (GiB)
+RAM_GIB=0
+if [[ "$UNAME_S" == "Linux" ]] && [[ -r /proc/meminfo ]]; then
+  RAM_KB="$(awk '/MemTotal:/ {print $2}' /proc/meminfo)"
+  RAM_GIB=$((RAM_KB / 1024 / 1024))
+elif [[ "$UNAME_S" == "Darwin" ]]; then
+  RAM_BYTES="$(sysctl -n hw.memsize 2>/dev/null || echo 0)"
+  RAM_GIB=$((RAM_BYTES / 1024 / 1024 / 1024))
+fi
+
+if [[ "$RAM_GIB" -ge 16 ]]; then
+  pass "System RAM: ${RAM_GIB} GiB (>= 16 GiB recommended)"
+elif [[ "$RAM_GIB" -ge 12 ]]; then
+  warn "System RAM: ${RAM_GIB} GiB (16 GiB recommended for all 6 stacks simultaneously)"
+elif [[ "$RAM_GIB" -gt 0 ]]; then
+  fail "System RAM: ${RAM_GIB} GiB (below 12 GiB minimum)" "Run on a machine/VM with at least 16 GiB RAM allocated to Docker"
+else
+  warn "Could not detect system RAM; ensure at least 16 GiB is available."
+fi
+
+# 5. Free disk space check (GiB)
+DISK_KB="$(df -Pk "$ROOT_DIR" | awk 'NR==2 {print $4}')"
+DISK_GIB=$((DISK_KB / 1024 / 1024))
+if [[ "$DISK_GIB" -ge 40 ]]; then
+  pass "Free disk at ${ROOT_DIR}: ${DISK_GIB} GiB (>= 40 GiB recommended)"
+elif [[ "$DISK_GIB" -ge 25 ]]; then
+  warn "Free disk at ${ROOT_DIR}: ${DISK_GIB} GiB (40 GiB recommended for clean image builds + volumes)"
+else
+  fail "Free disk at ${ROOT_DIR}: ${DISK_GIB} GiB (below 25 GiB minimum)" "Free disk space or move the workspace to a volume with >= 40 GiB free"
+fi
+
+# 6. Required sibling repos
+for r in Refugee-Registry Refugee-PBMS Refugee-G2P-Bridge Refugee-SPAR Refugee-Dashboard Staff-Portal-Hub; do
+  if [[ -d "$ROOT_DIR/$r" ]]; then
+    pass "Repo present: ${r}"
+  else
+    fail "Missing repo directory: $ROOT_DIR/$r" "Clone all 6 repos as siblings under $ROOT_DIR"
+  fi
+done
+
+# 7. Host ports check
+PORTS=(3150 5173 5535 5635 5735 5736 6481 6581 6681 8220 8230 8240 8249 8271 8280 8350 8369 8390 8391 8395 8396 8480 8481 8482 8483 9100 9101)
+if [[ "$ALLOW_RUNNING" -eq 1 ]]; then
+  pass "Port conflict check skipped (--allow-running)"
+elif command -v python3 >/dev/null 2>&1; then
+  busy_ports="$(python3 - "${PORTS[@]}" <<'PY'
+import socket, sys
+busy = []
+for p_str in sys.argv[1:]:
+    p = int(p_str)
+    for fam, host in ((socket.AF_INET, "127.0.0.1"),):
+        s = socket.socket(fam, socket.SOCK_STREAM)
+        s.settimeout(0.2)
+        if s.connect_ex((host, p)) == 0:
+            busy.append(p_str)
+        s.close()
+print(" ".join(busy))
+PY
+)"
+  if [[ -z "$busy_ports" ]]; then
+    pass "All ${#PORTS[@]} required host ports are free"
+  else
+    fail "Ports already in use: ${busy_ports}" "Stop existing processes/containers using those ports, or re-run with --allow-running if updating an existing stack"
+  fi
+fi
+
+# 8. Optional reuse note for PBMS diagnose-environment.sh
+if [[ -f "$ROOT_DIR/Refugee-PBMS/scripts/diagnose-environment.sh" ]]; then
+  pass "PBMS diagnose-environment.sh available for post-setup checks"
+fi
+
+printf '\nSummary: FAIL=%d WARN=%d\n' "$FAIL" "$WARN"
+exit "$FAIL"
