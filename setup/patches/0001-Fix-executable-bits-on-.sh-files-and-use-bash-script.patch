@@ -1,0 +1,220 @@
+From 5c66b6e35a31cbba8815e76b503c8800a2069eee Mon Sep 17 00:00:00 2001
+From: Vilbert Raj <vilbert@example.com>
+Date: Fri, 11 Dec 2026 10:57:05 +0530
+Subject: [PATCH 1/2] Fix executable bits on .sh files and use bash scripts/ in
+ docs
+
+- Set +x in git on docker/db-seed/entrypoint.sh and docker/mds-seed/entrypoint.sh
+- Update README.md and docs to invoke scripts with bash scripts/...
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01UKUeZYGXE26uNBvemvSA1v
+---
+ README.md                                     | 18 +++++++++---------
+ docker/db-seed/entrypoint.sh                  |  0
+ docker/mds-seed/entrypoint.sh                 |  0
+ docs/CHANGE_household-and-pbms-tabs.md        |  4 ++--
+ docs/DEMO_SCRIPT.md                           |  2 +-
+ docs/migration-from-developer-stack.md        |  6 +++---
+ docs/standalone/TROUBLESHOOTING.md            |  6 +++---
+ docs/standalone/UPGRADE_form-updates.md       |  4 ++--
+ docs/standalone/UPGRADE_form-updates_AFTER.md |  6 +++---
+ docs/standalone/UPGRADE_remove-household.md   | 10 +++++-----
+ 10 files changed, 28 insertions(+), 28 deletions(-)
+ mode change 100644 => 100755 docker/db-seed/entrypoint.sh
+ mode change 100644 => 100755 docker/mds-seed/entrypoint.sh
+
+diff --git a/README.md b/README.md
+index fc5eace..cca5468 100644
+--- a/README.md
++++ b/README.md
+@@ -25,7 +25,7 @@ A domain registry for individual refugee registration and case management, built
+ 
+ - **Pinned Platform Version (`RP_VERSION`)**: `0.0.0-develop.716` (configured in `docker/*/Dockerfile` and `.env.example`).
+ - **Measured Footprint & Startup**:
+-  - **Cold-start time-to-ready** (`./scripts/up.sh` including image build, healthchecks, and all bootstrap/seed jobs): **~106.5 s** (~1.8 min, with base images cached).
++  - **Cold-start time-to-ready** (`bash scripts/up.sh` including image build, healthchecks, and all bootstrap/seed jobs): **~106.5 s** (~1.8 min, with base images cached).
+   - **Total steady-state memory** (`docker stats --no-stream` across all 12 running containers): **~3.0 GiB** (`3,059 MiB`; largest consumers: `celery-worker` `654.9 MiB`, `keycloak` `642.7 MiB`, `celery-beat` `518.8 MiB`, `staff-api` `445.4 MiB`, `master-data-api` `199.0 MiB`, `iam-staff-api` `161.7 MiB`, `awe` `149.2 MiB`, `postgres` `118.5 MiB`, `id-generator` `57.8 MiB`, `minio` `57.0 MiB`, `staff-ui` `49.6 MiB`, `redis` `4.0 MiB`).
+ - **Standalone Stack**: Self-contained root `docker-compose.yml` runs PostgreSQL, Redis, MinIO, Keycloak (realm `refugee`), IAM Staff Portal API, AWE, ID Generator, Master Data API, Refugee Staff API, Celery Worker & Beat, and Staff UI — with zero dependency on external workspaces. (Optional migration notes: [docs/migration-from-developer-stack.md](docs/migration-from-developer-stack.md).)
+ - See [docs/standalone/ARCHITECTURE.md](docs/standalone/ARCHITECTURE.md), [docs/standalone/DEPENDENCY_AUDIT.md](docs/standalone/DEPENDENCY_AUDIT.md), and [docs/standalone/TROUBLESHOOTING.md](docs/standalone/TROUBLESHOOTING.md) for details.
+@@ -38,29 +38,29 @@ Requires only **Docker** (with Compose v2) and **git**.
+ 
+ 1. **Generate `.env` with random secrets**:
+    ```bash
+-   ./scripts/init-env.sh
++   bash scripts/init-env.sh
+    ```
+ 2. **Start, bootstrap, and seed the full stack** (set `LOAD_SAMPLE_DATA=false` in `.env` to skip demo records):
+    ```bash
+-   ./scripts/up.sh
++   bash scripts/up.sh
+    ```
+ 3. **Verify everything is healthy**:
+    ```bash
+-   ./scripts/smoke-test.sh
++   bash scripts/smoke-test.sh
+    ```
+    - Staff Portal UI: `http://localhost:3150/en` (demo login: `staff`, password in `.env` `REFUGEE_DEMO_USER_PASSWORD`)
+    - Staff API OpenAPI: `http://localhost:8271/docs`
+    - Master Data API OpenAPI: `http://localhost:8249/docs`
+    - Keycloak Admin: `http://localhost:8280`
+ 4. **Stop or reset**:
+-   - `./scripts/down.sh` — stop containers (keeps data volumes)
+-   - `./scripts/reset.sh --yes` — wipe volumes and re-seed from scratch
+-   - `./scripts/status.sh` / `./scripts/logs.sh [service]` — inspect status and logs
++   - `bash scripts/down.sh` — stop containers (keeps data volumes)
++   - `bash scripts/reset.sh --yes` — wipe volumes and re-seed from scratch
++   - `bash scripts/status.sh` / `bash scripts/logs.sh [service]` — inspect status and logs
+    - **Local demo only** users: `staff` (registrar), `alex.carter` (approver), `nina.patel` (registrar).
+ 5. **PBMS Programme Sync (`program-sync`)**:
+-   - Starts automatically with `./scripts/up.sh` (no manual config or script needed).
++   - Starts automatically with `bash scripts/up.sh` (no manual config or script needed).
+    - Polls `REFUGEE_PBMS` (`http://host.docker.internal:8350/programs` by default) every 5 seconds and syncs active programs into the Registry `PROGRAMME` dropdown (`g2p_attribute_values`).
+-   - After pulling updates in both repos, run `./scripts/up.sh` in `REFUGEE_PBMS` and `Refugee-Registry` to rebuild and start.
++   - After pulling updates in both repos, run `bash scripts/up.sh` in `REFUGEE_PBMS` and `Refugee-Registry` to rebuild and start.
+ 
+ ---
+ 
+diff --git a/docker/db-seed/entrypoint.sh b/docker/db-seed/entrypoint.sh
+old mode 100644
+new mode 100755
+diff --git a/docker/mds-seed/entrypoint.sh b/docker/mds-seed/entrypoint.sh
+old mode 100644
+new mode 100755
+diff --git a/docs/CHANGE_household-and-pbms-tabs.md b/docs/CHANGE_household-and-pbms-tabs.md
+index 6ff7baf..2f92cfb 100644
+--- a/docs/CHANGE_household-and-pbms-tabs.md
++++ b/docs/CHANGE_household-and-pbms-tabs.md
+@@ -25,8 +25,8 @@ Branch: `feature/household-section` (branched from `feature/form-updates`, commi
+ 
+ ## 4. Exact Phase 3 Deployment Commands (Part A)
+ 1. Backup `refugee_registry_db` and `refugee_master_data_db` to `~/backups`.
+-2. `./scripts/upgrade-household-section.sh --dry-run`
+-3. `./scripts/upgrade-household-section.sh --yes` (twice for idempotency).
++2. `bash scripts/upgrade-household-section.sh --dry-run`
++3. `bash scripts/upgrade-household-section.sh --yes` (twice for idempotency).
+ 4. `docker compose build staff-api celery-worker celery-beat && docker compose up -d --no-deps --force-recreate staff-api celery-worker celery-beat`
+ 5. `docker compose restart master-data-api staff-ui`
+ 6. Expected downtime: ~15–30 seconds for `staff-api`/`celery-*` recreate and `master-data-api`/`staff-ui` restart.
+diff --git a/docs/DEMO_SCRIPT.md b/docs/DEMO_SCRIPT.md
+index 33f00e8..2a13b0e 100644
+--- a/docs/DEMO_SCRIPT.md
++++ b/docs/DEMO_SCRIPT.md
+@@ -9,7 +9,7 @@
+ ## Prerequisites
+ - **Staff Portal UI**: `http://localhost:3150/en`
+ - **Demo Users**: `staff` (registrar), `alex.carter` (approver), `nina.patel` (registrar)
+-- **Password**: Read `REFUGEE_DEMO_USER_PASSWORD` from `.env` (generated by `./scripts/init-env.sh`).
++- **Password**: Read `REFUGEE_DEMO_USER_PASSWORD` from `.env` (generated by `bash scripts/init-env.sh`).
+ 
+ ---
+ 
+diff --git a/docs/migration-from-developer-stack.md b/docs/migration-from-developer-stack.md
+index 67c6dc1..aa2026c 100644
+--- a/docs/migration-from-developer-stack.md
++++ b/docs/migration-from-developer-stack.md
+@@ -6,8 +6,8 @@ If you previously ran the Refugee extension inside a shared OpenG2P developer wo
+ 1. Keep your existing shared stack untouched on its original ports (`3000-3050`, `5432-5435`, `6379-6381`, `8020-8180`, `9000-9011`).
+ 2. Run this standalone project on its own non-colliding default ports (`3150`, `5535`, `6481`, `8220`, `8230`, `8240`, `8249`, `8271`, `8280`, `9100`, `9101`) using:
+    ```bash
+-   ./scripts/init-env.sh
+-   ./scripts/up.sh
+-   ./scripts/smoke-test.sh
++   bash scripts/init-env.sh
++   bash scripts/up.sh
++   bash scripts/smoke-test.sh
+    ```
+ 3. All database schemas, Keycloak realm (`refugee`), IAM RBAC (`refugee-registry-staff-portal`), Master Data (`ETH` geo + `data/codelists/refugee/`), AWE policies, and demo records are bootstrapped automatically inside the standalone stack's own named volumes.
+diff --git a/docs/standalone/TROUBLESHOOTING.md b/docs/standalone/TROUBLESHOOTING.md
+index d06bbbb..3d8d47e 100644
+--- a/docs/standalone/TROUBLESHOOTING.md
++++ b/docs/standalone/TROUBLESHOOTING.md
+@@ -2,10 +2,10 @@
+ 
+ ## 1. Port Already in Use
+ - Default standalone ports are `3150`, `5535`, `6481`, `8220`, `8230`, `8240`, `8249`, `8271`, `8280`, `9100`, `9101`.
+-- Override any colliding port in `.env` and re-run `./scripts/up.sh` (which automatically regenerates `docker/generated/iam-data/login_providers.json` and updates Keycloak/IAM URLs).
++- Override any colliding port in `.env` and re-run `bash scripts/up.sh` (which automatically regenerates `docker/generated/iam-data/login_providers.json` and updates Keycloak/IAM URLs).
+ 
+ ## 2. `iam-staff-api` Login or 403 Permission Errors
+-- Ensure `./scripts/up.sh` completed `bootstrap-core` cleanly.
++- Ensure `bash scripts/up.sh` completed `bootstrap-core` cleanly.
+ - Re-run just the core bootstrap:
+   ```bash
+   docker compose --profile bootstrap run --rm bootstrap-core
+@@ -22,5 +22,5 @@
+ ## 4. Clean Reset
+ - To wipe all standalone containers and volumes and re-seed from scratch:
+   ```bash
+-  ./scripts/reset.sh --yes
++  bash scripts/reset.sh --yes
+   ```
+diff --git a/docs/standalone/UPGRADE_form-updates.md b/docs/standalone/UPGRADE_form-updates.md
+index d1f5d6a..9962bf0 100644
+--- a/docs/standalone/UPGRADE_form-updates.md
++++ b/docs/standalone/UPGRADE_form-updates.md
+@@ -19,11 +19,11 @@ This guide describes how to apply the `feature/form-updates` changes to an **exi
+ 
+ 1. Preview what will change (read-only):
+    ```bash
+-   ./scripts/upgrade-form-updates.sh --dry-run
++   bash scripts/upgrade-form-updates.sh --dry-run
+    ```
+ 2. Apply the SQL & codelist upgrade:
+    ```bash
+-   ./scripts/upgrade-form-updates.sh --yes
++   bash scripts/upgrade-form-updates.sh --yes
+    ```
+ 3. Rebuild/restart `staff-api`, `celery-worker`, `celery-beat`, and `master-data-api` (when deploying the updated `refugee-extension` Python package):
+    ```bash
+diff --git a/docs/standalone/UPGRADE_form-updates_AFTER.md b/docs/standalone/UPGRADE_form-updates_AFTER.md
+index be7d15b..3e635d1 100644
+--- a/docs/standalone/UPGRADE_form-updates_AFTER.md
++++ b/docs/standalone/UPGRADE_form-updates_AFTER.md
+@@ -21,11 +21,11 @@
+ 
+ ## 2. Commands Executed
+ 
+-1. `./scripts/upgrade-form-updates.sh --dry-run`
+-2. `./scripts/upgrade-form-updates.sh --yes` (run twice; second run confirmed idempotency with `DELETE 0` and `NOTICE: column "consent_document_id" ... already exists, skipping`)
++1. `bash scripts/upgrade-form-updates.sh --dry-run`
++2. `bash scripts/upgrade-form-updates.sh --yes` (run twice; second run confirmed idempotency with `DELETE 0` and `NOTICE: column "consent_document_id" ... already exists, skipping`)
+ 3. `docker compose up -d --build staff-api celery-worker celery-beat`
+ 4. `docker compose restart master-data-api`
+-5. `./scripts/smoke-test.sh` (all 7 HTTP/OIDC endpoints `HTTP 200`; `staff` password grant returned `invalid_grant` because live Keycloak password differs from `.env`)
++5. `bash scripts/smoke-test.sh` (all 7 HTTP/OIDC endpoints `HTTP 200`; `staff` password grant returned `invalid_grant` because live Keycloak password differs from `.env`)
+ 
+ ## 3. Other Projects
+ 
+diff --git a/docs/standalone/UPGRADE_remove-household.md b/docs/standalone/UPGRADE_remove-household.md
+index 983192f..27e04df 100644
+--- a/docs/standalone/UPGRADE_remove-household.md
++++ b/docs/standalone/UPGRADE_remove-household.md
+@@ -12,19 +12,19 @@ This guide applies to **existing** Refugee Registry databases created before the
+ 
+ ```bash
+ # 1. Stop the running stack (never use `docker compose down -v` directly)
+-./scripts/down.sh
++bash scripts/down.sh
+ 
+ # 2. Reset ONLY this project's Docker volumes (asks for confirmation)
+-./scripts/reset.sh
++bash scripts/reset.sh
+ 
+ # 3. Start and re-seed the stack
+-./scripts/up.sh
++bash scripts/up.sh
+ 
+ # 4. Verify
+-./scripts/smoke-test.sh
++bash scripts/smoke-test.sh
+ ```
+ 
+-### What Is Kept vs. Deleted by `./scripts/reset.sh`
++### What Is Kept vs. Deleted by `bash scripts/reset.sh`
+ 
+ - **Kept**: `.env` (your secrets, ports, and `LOAD_SAMPLE_DATA` setting) and all source/config files in the repository.
+ - **Deleted**: ONLY this project's Docker volumes (`refugee_postgres_data`, `refugee_minio_data`, `refugee_redis_data`), which wipes all existing database records, uploaded MinIO objects, and Keycloak/IAM/AWE state so they are freshly seeded without `Household`.
+-- 
+2.43.0
+

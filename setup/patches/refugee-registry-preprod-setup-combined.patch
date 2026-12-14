@@ -1,0 +1,405 @@
+diff --git a/.env.example b/.env.example
+index 3f9d085..3b47a02 100644
+--- a/.env.example
++++ b/.env.example
+@@ -43,3 +43,7 @@ AWE_CALLBACK_SECRET_ID=CHANGE_ME_UUID
+ AWE_CALLBACK_HMAC_SECRET=CHANGE_ME
+ AWE_CALLBACK_CALLER_SERVICE=refugee
+ APPROVER_RESOLVER_SECRET=CHANGE_ME
++
++# PBMS-to-Registry Program Sync
++PBMS_PROGRAMS_URL=http://host.docker.internal:8350/programs
++PBMS_SYNC_INTERVAL=5
+diff --git a/.gitignore b/.gitignore
+index 73b32cc..c1465d4 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -32,3 +32,6 @@ generated/
+ .idea/
+ .vscode/
+ .DS_Store
++
++# Local backups
++*.bak-*
+diff --git a/README.md b/README.md
+index fc5eace..cca5468 100644
+--- a/README.md
++++ b/README.md
+@@ -25,7 +25,7 @@ A domain registry for individual refugee registration and case management, built
+ 
+ - **Pinned Platform Version (`RP_VERSION`)**: `0.0.0-develop.716` (configured in `docker/*/Dockerfile` and `.env.example`).
+ - **Measured Footprint & Startup**:
+-  - **Cold-start time-to-ready** (`./scripts/up.sh` including image build, healthchecks, and all bootstrap/seed jobs): **~106.5 s** (~1.8 min, with base images cached).
++  - **Cold-start time-to-ready** (`bash scripts/up.sh` including image build, healthchecks, and all bootstrap/seed jobs): **~106.5 s** (~1.8 min, with base images cached).
+   - **Total steady-state memory** (`docker stats --no-stream` across all 12 running containers): **~3.0 GiB** (`3,059 MiB`; largest consumers: `celery-worker` `654.9 MiB`, `keycloak` `642.7 MiB`, `celery-beat` `518.8 MiB`, `staff-api` `445.4 MiB`, `master-data-api` `199.0 MiB`, `iam-staff-api` `161.7 MiB`, `awe` `149.2 MiB`, `postgres` `118.5 MiB`, `id-generator` `57.8 MiB`, `minio` `57.0 MiB`, `staff-ui` `49.6 MiB`, `redis` `4.0 MiB`).
+ - **Standalone Stack**: Self-contained root `docker-compose.yml` runs PostgreSQL, Redis, MinIO, Keycloak (realm `refugee`), IAM Staff Portal API, AWE, ID Generator, Master Data API, Refugee Staff API, Celery Worker & Beat, and Staff UI — with zero dependency on external workspaces. (Optional migration notes: [docs/migration-from-developer-stack.md](docs/migration-from-developer-stack.md).)
+ - See [docs/standalone/ARCHITECTURE.md](docs/standalone/ARCHITECTURE.md), [docs/standalone/DEPENDENCY_AUDIT.md](docs/standalone/DEPENDENCY_AUDIT.md), and [docs/standalone/TROUBLESHOOTING.md](docs/standalone/TROUBLESHOOTING.md) for details.
+@@ -38,29 +38,29 @@ Requires only **Docker** (with Compose v2) and **git**.
+ 
+ 1. **Generate `.env` with random secrets**:
+    ```bash
+-   ./scripts/init-env.sh
++   bash scripts/init-env.sh
+    ```
+ 2. **Start, bootstrap, and seed the full stack** (set `LOAD_SAMPLE_DATA=false` in `.env` to skip demo records):
+    ```bash
+-   ./scripts/up.sh
++   bash scripts/up.sh
+    ```
+ 3. **Verify everything is healthy**:
+    ```bash
+-   ./scripts/smoke-test.sh
++   bash scripts/smoke-test.sh
+    ```
+    - Staff Portal UI: `http://localhost:3150/en` (demo login: `staff`, password in `.env` `REFUGEE_DEMO_USER_PASSWORD`)
+    - Staff API OpenAPI: `http://localhost:8271/docs`
+    - Master Data API OpenAPI: `http://localhost:8249/docs`
+    - Keycloak Admin: `http://localhost:8280`
+ 4. **Stop or reset**:
+-   - `./scripts/down.sh` — stop containers (keeps data volumes)
+-   - `./scripts/reset.sh --yes` — wipe volumes and re-seed from scratch
+-   - `./scripts/status.sh` / `./scripts/logs.sh [service]` — inspect status and logs
++   - `bash scripts/down.sh` — stop containers (keeps data volumes)
++   - `bash scripts/reset.sh --yes` — wipe volumes and re-seed from scratch
++   - `bash scripts/status.sh` / `bash scripts/logs.sh [service]` — inspect status and logs
+    - **Local demo only** users: `staff` (registrar), `alex.carter` (approver), `nina.patel` (registrar).
+ 5. **PBMS Programme Sync (`program-sync`)**:
+-   - Starts automatically with `./scripts/up.sh` (no manual config or script needed).
++   - Starts automatically with `bash scripts/up.sh` (no manual config or script needed).
+    - Polls `REFUGEE_PBMS` (`http://host.docker.internal:8350/programs` by default) every 5 seconds and syncs active programs into the Registry `PROGRAMME` dropdown (`g2p_attribute_values`).
+-   - After pulling updates in both repos, run `./scripts/up.sh` in `REFUGEE_PBMS` and `Refugee-Registry` to rebuild and start.
++   - After pulling updates in both repos, run `bash scripts/up.sh` in `REFUGEE_PBMS` and `Refugee-Registry` to rebuild and start.
+ 
+ ---
+ 
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 611f735..cd33ce6 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME:-refugee-registry}
+ 
+ services:
+   postgres:
+-    image: postgres:16
++    image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+     command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=256MB"]
+     environment:
+       POSTGRES_USER: ${POSTGRES_USER:-postgres}
+@@ -21,7 +21,7 @@ services:
+     restart: unless-stopped
+ 
+   redis:
+-    image: redis:7-alpine
++    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+     command: ["redis-server", "--appendonly", "yes"]
+     ports:
+       - "${REFUGEE_REDIS_PORT:-6481}:6379"
+@@ -53,7 +53,7 @@ services:
+     restart: unless-stopped
+ 
+   keycloak:
+-    image: quay.io/keycloak/keycloak:26.0
++    image: quay.io/keycloak/keycloak:26.0@sha256:09a381c715ab0b111835b70f2905955274843a219c6f27efb348e4d9f4086858
+     platform: linux/amd64
+     depends_on:
+       postgres:
+@@ -82,7 +82,7 @@ services:
+     restart: unless-stopped
+ 
+   iam-staff-api:
+-    image: openg2p/iam-staff-portal-api:1.3.0
++    image: openg2p/iam-staff-portal-api:1.3.0@sha256:fae7a4478001ee8a5b302592ae45484e0fa6efa85e0bce1a4cd5325b37c36980
+     extra_hosts:
+       - "localhost:host-gateway"
+     depends_on:
+@@ -132,7 +132,7 @@ services:
+     restart: unless-stopped
+ 
+   awe:
+-    image: openg2p/openg2p-awe:develop
++    image: openg2p/openg2p-awe:develop@sha256:65c27fe4e7a9a99950cb0afcfda24817627f29e67146c12f2cc101d944c05ccf
+     extra_hosts:
+       - "localhost:host-gateway"
+     depends_on:
+@@ -169,7 +169,7 @@ services:
+     restart: unless-stopped
+ 
+   id-generator:
+-    image: openg2p/openg2p-id-generator:1.0.0
++    image: openg2p/openg2p-id-generator:1.0.0@sha256:bf0c0784e7b0ca597bf59d565234ad4c364d442a4aa58dfb880545da57ca31b8
+     platform: linux/amd64
+     depends_on:
+       postgres:
+@@ -197,7 +197,7 @@ services:
+     restart: unless-stopped
+ 
+   master-data-api:
+-    image: openg2p/master-data-api:develop
++    image: openg2p/master-data-api:develop@sha256:b171156e0dad5340c3641f33ee75a6a311e4201c989e1082774a18eb8ebfa1d1
+     depends_on:
+       postgres:
+         condition: service_healthy
+diff --git a/docker/bootstrap/Dockerfile b/docker/bootstrap/Dockerfile
+index 5c67717..ba131d4 100644
+--- a/docker/bootstrap/Dockerfile
++++ b/docker/bootstrap/Dockerfile
+@@ -1,7 +1,7 @@
+-FROM openg2p/iam-staff-portal-api:1.3.0
++FROM openg2p/iam-staff-portal-api:1.3.0@sha256:fae7a4478001ee8a5b302592ae45484e0fa6efa85e0bce1a4cd5325b37c36980
+ 
+ USER root
+-RUN pip install --no-cache-dir psycopg2-binary minio
++RUN pip install --no-cache-dir psycopg2-binary==2.9.13 minio==7.2.20
+ 
+ COPY iam_registration_payload.json /opt/bootstrap/iam_registration_payload.json
+ COPY bootstrap.py /opt/bootstrap/bootstrap.py
+diff --git a/docker/celery/Dockerfile b/docker/celery/Dockerfile
+index bc4b339..a33c062 100644
+--- a/docker/celery/Dockerfile
++++ b/docker/celery/Dockerfile
+@@ -7,4 +7,4 @@ RUN python3 -c "import pathlib, openg2p_fastapi_common as c; p = pathlib.Path(c.
+ ENV REGISTRY_EXTENSION_MODULE=openg2p_registry_refugee_extension
+ 
+ COPY refugee-extension/ /app/refugee-extension/
+-RUN pip install --no-cache-dir packaging /app/refugee-extension
++RUN pip install --no-cache-dir packaging==26.4 /app/refugee-extension
+diff --git a/docker/db-seed/entrypoint.sh b/docker/db-seed/entrypoint.sh
+old mode 100644
+new mode 100755
+diff --git a/docker/mds-seed/Dockerfile b/docker/mds-seed/Dockerfile
+index c641049..6800df3 100644
+--- a/docker/mds-seed/Dockerfile
++++ b/docker/mds-seed/Dockerfile
+@@ -4,7 +4,7 @@ ARG OPENG2P_DATA_SHA=302ac29c91c87b32ceb80d6da1e04043cbc82d92
+ 
+ RUN apt-get update && apt-get install -y --no-install-recommends git \
+     && rm -rf /var/lib/apt/lists/* \
+-    && pip install --no-cache-dir psycopg2-binary boto3
++    && pip install --no-cache-dir psycopg2-binary==2.9.13 boto3
+ 
+ RUN git init /opt/openg2p-data \
+     && git -C /opt/openg2p-data remote add origin https://github.com/OpenG2P/openg2p-data.git \
+diff --git a/docker/mds-seed/entrypoint.sh b/docker/mds-seed/entrypoint.sh
+old mode 100644
+new mode 100755
+index d39eb29..d175409
+--- a/docker/mds-seed/entrypoint.sh
++++ b/docker/mds-seed/entrypoint.sh
+@@ -16,6 +16,7 @@ export PGPASSWORD="${MD_PGPASSWORD:?MD_PGPASSWORD is required}"
+ MD_DB="${MD_PGDATABASE:-refugee_master_data_db}"
+ 
+ echo "[mds-seed] Waiting for ${MD_DB} schema (g2p_geo_levels) ..."
++SCHEMA_READY=0
+ for _ in $(seq 1 60); do
+   if python3 -c "
+ import os, psycopg2
+@@ -25,10 +26,15 @@ cur.execute(\"SELECT 1 FROM information_schema.tables WHERE table_name = 'g2p_ge
+ assert cur.fetchone() is not None
+ conn.close()
+ " 2>/dev/null; then
++    SCHEMA_READY=1
+     break
+   fi
+   sleep 2
+ done
++if [[ "${SCHEMA_READY}" -ne 1 ]]; then
++  echo "[mds-seed] ERROR: Timed out waiting for g2p_geo_levels in ${MD_DB}." >&2
++  exit 1
++fi
+ 
+ echo "[mds-seed] Applying MDS schema migrations ..."
+ python3 - <<'PY'
+diff --git a/docker/program-sync/Dockerfile b/docker/program-sync/Dockerfile
+index f86cdfe..62ec0f3 100644
+--- a/docker/program-sync/Dockerfile
++++ b/docker/program-sync/Dockerfile
+@@ -1,6 +1,6 @@
+ FROM python:3.12-slim
+ 
+-RUN pip install --no-cache-dir psycopg2-binary
++RUN pip install --no-cache-dir psycopg2-binary==2.9.13
+ 
+ WORKDIR /app
+ COPY scripts/sync_pbms_programs.py /app/sync_pbms_programs.py
+diff --git a/docker/staff-ui/Dockerfile b/docker/staff-ui/Dockerfile
+index 85d8c42..17e0825 100644
+--- a/docker/staff-ui/Dockerfile
++++ b/docker/staff-ui/Dockerfile
+@@ -1,6 +1,6 @@
+ # Refugee Registry — Staff Portal UI image (built from pinned upstream + ui/staff-ui/overrides).
+ 
+-FROM node:20-alpine AS builder
++FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+ 
+ RUN apk add --no-cache git bash
+ 
+@@ -19,7 +19,7 @@ RUN npm run build \
+  && mkdir -p /out/.next \
+  && cp -a .app/.next/static /out/.next/static
+ 
+-FROM node:20-alpine AS runner
++FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+ WORKDIR /app
+ 
+ ENV NODE_ENV=production
+diff --git a/docs/CHANGE_household-and-pbms-tabs.md b/docs/CHANGE_household-and-pbms-tabs.md
+index 6ff7baf..2f92cfb 100644
+--- a/docs/CHANGE_household-and-pbms-tabs.md
++++ b/docs/CHANGE_household-and-pbms-tabs.md
+@@ -25,8 +25,8 @@ Branch: `feature/household-section` (branched from `feature/form-updates`, commi
+ 
+ ## 4. Exact Phase 3 Deployment Commands (Part A)
+ 1. Backup `refugee_registry_db` and `refugee_master_data_db` to `~/backups`.
+-2. `./scripts/upgrade-household-section.sh --dry-run`
+-3. `./scripts/upgrade-household-section.sh --yes` (twice for idempotency).
++2. `bash scripts/upgrade-household-section.sh --dry-run`
++3. `bash scripts/upgrade-household-section.sh --yes` (twice for idempotency).
+ 4. `docker compose build staff-api celery-worker celery-beat && docker compose up -d --no-deps --force-recreate staff-api celery-worker celery-beat`
+ 5. `docker compose restart master-data-api staff-ui`
+ 6. Expected downtime: ~15–30 seconds for `staff-api`/`celery-*` recreate and `master-data-api`/`staff-ui` restart.
+diff --git a/docs/DEMO_SCRIPT.md b/docs/DEMO_SCRIPT.md
+index 33f00e8..2a13b0e 100644
+--- a/docs/DEMO_SCRIPT.md
++++ b/docs/DEMO_SCRIPT.md
+@@ -9,7 +9,7 @@
+ ## Prerequisites
+ - **Staff Portal UI**: `http://localhost:3150/en`
+ - **Demo Users**: `staff` (registrar), `alex.carter` (approver), `nina.patel` (registrar)
+-- **Password**: Read `REFUGEE_DEMO_USER_PASSWORD` from `.env` (generated by `./scripts/init-env.sh`).
++- **Password**: Read `REFUGEE_DEMO_USER_PASSWORD` from `.env` (generated by `bash scripts/init-env.sh`).
+ 
+ ---
+ 
+diff --git a/docs/migration-from-developer-stack.md b/docs/migration-from-developer-stack.md
+index 67c6dc1..aa2026c 100644
+--- a/docs/migration-from-developer-stack.md
++++ b/docs/migration-from-developer-stack.md
+@@ -6,8 +6,8 @@ If you previously ran the Refugee extension inside a shared OpenG2P developer wo
+ 1. Keep your existing shared stack untouched on its original ports (`3000-3050`, `5432-5435`, `6379-6381`, `8020-8180`, `9000-9011`).
+ 2. Run this standalone project on its own non-colliding default ports (`3150`, `5535`, `6481`, `8220`, `8230`, `8240`, `8249`, `8271`, `8280`, `9100`, `9101`) using:
+    ```bash
+-   ./scripts/init-env.sh
+-   ./scripts/up.sh
+-   ./scripts/smoke-test.sh
++   bash scripts/init-env.sh
++   bash scripts/up.sh
++   bash scripts/smoke-test.sh
+    ```
+ 3. All database schemas, Keycloak realm (`refugee`), IAM RBAC (`refugee-registry-staff-portal`), Master Data (`ETH` geo + `data/codelists/refugee/`), AWE policies, and demo records are bootstrapped automatically inside the standalone stack's own named volumes.
+diff --git a/docs/standalone/TROUBLESHOOTING.md b/docs/standalone/TROUBLESHOOTING.md
+index d06bbbb..3d8d47e 100644
+--- a/docs/standalone/TROUBLESHOOTING.md
++++ b/docs/standalone/TROUBLESHOOTING.md
+@@ -2,10 +2,10 @@
+ 
+ ## 1. Port Already in Use
+ - Default standalone ports are `3150`, `5535`, `6481`, `8220`, `8230`, `8240`, `8249`, `8271`, `8280`, `9100`, `9101`.
+-- Override any colliding port in `.env` and re-run `./scripts/up.sh` (which automatically regenerates `docker/generated/iam-data/login_providers.json` and updates Keycloak/IAM URLs).
++- Override any colliding port in `.env` and re-run `bash scripts/up.sh` (which automatically regenerates `docker/generated/iam-data/login_providers.json` and updates Keycloak/IAM URLs).
+ 
+ ## 2. `iam-staff-api` Login or 403 Permission Errors
+-- Ensure `./scripts/up.sh` completed `bootstrap-core` cleanly.
++- Ensure `bash scripts/up.sh` completed `bootstrap-core` cleanly.
+ - Re-run just the core bootstrap:
+   ```bash
+   docker compose --profile bootstrap run --rm bootstrap-core
+@@ -22,5 +22,5 @@
+ ## 4. Clean Reset
+ - To wipe all standalone containers and volumes and re-seed from scratch:
+   ```bash
+-  ./scripts/reset.sh --yes
++  bash scripts/reset.sh --yes
+   ```
+diff --git a/docs/standalone/UPGRADE_form-updates.md b/docs/standalone/UPGRADE_form-updates.md
+index d1f5d6a..9962bf0 100644
+--- a/docs/standalone/UPGRADE_form-updates.md
++++ b/docs/standalone/UPGRADE_form-updates.md
+@@ -19,11 +19,11 @@ This guide describes how to apply the `feature/form-updates` changes to an **exi
+ 
+ 1. Preview what will change (read-only):
+    ```bash
+-   ./scripts/upgrade-form-updates.sh --dry-run
++   bash scripts/upgrade-form-updates.sh --dry-run
+    ```
+ 2. Apply the SQL & codelist upgrade:
+    ```bash
+-   ./scripts/upgrade-form-updates.sh --yes
++   bash scripts/upgrade-form-updates.sh --yes
+    ```
+ 3. Rebuild/restart `staff-api`, `celery-worker`, `celery-beat`, and `master-data-api` (when deploying the updated `refugee-extension` Python package):
+    ```bash
+diff --git a/docs/standalone/UPGRADE_form-updates_AFTER.md b/docs/standalone/UPGRADE_form-updates_AFTER.md
+index be7d15b..3e635d1 100644
+--- a/docs/standalone/UPGRADE_form-updates_AFTER.md
++++ b/docs/standalone/UPGRADE_form-updates_AFTER.md
+@@ -21,11 +21,11 @@
+ 
+ ## 2. Commands Executed
+ 
+-1. `./scripts/upgrade-form-updates.sh --dry-run`
+-2. `./scripts/upgrade-form-updates.sh --yes` (run twice; second run confirmed idempotency with `DELETE 0` and `NOTICE: column "consent_document_id" ... already exists, skipping`)
++1. `bash scripts/upgrade-form-updates.sh --dry-run`
++2. `bash scripts/upgrade-form-updates.sh --yes` (run twice; second run confirmed idempotency with `DELETE 0` and `NOTICE: column "consent_document_id" ... already exists, skipping`)
+ 3. `docker compose up -d --build staff-api celery-worker celery-beat`
+ 4. `docker compose restart master-data-api`
+-5. `./scripts/smoke-test.sh` (all 7 HTTP/OIDC endpoints `HTTP 200`; `staff` password grant returned `invalid_grant` because live Keycloak password differs from `.env`)
++5. `bash scripts/smoke-test.sh` (all 7 HTTP/OIDC endpoints `HTTP 200`; `staff` password grant returned `invalid_grant` because live Keycloak password differs from `.env`)
+ 
+ ## 3. Other Projects
+ 
+diff --git a/docs/standalone/UPGRADE_remove-household.md b/docs/standalone/UPGRADE_remove-household.md
+index 983192f..27e04df 100644
+--- a/docs/standalone/UPGRADE_remove-household.md
++++ b/docs/standalone/UPGRADE_remove-household.md
+@@ -12,19 +12,19 @@ This guide applies to **existing** Refugee Registry databases created before the
+ 
+ ```bash
+ # 1. Stop the running stack (never use `docker compose down -v` directly)
+-./scripts/down.sh
++bash scripts/down.sh
+ 
+ # 2. Reset ONLY this project's Docker volumes (asks for confirmation)
+-./scripts/reset.sh
++bash scripts/reset.sh
+ 
+ # 3. Start and re-seed the stack
+-./scripts/up.sh
++bash scripts/up.sh
+ 
+ # 4. Verify
+-./scripts/smoke-test.sh
++bash scripts/smoke-test.sh
+ ```
+ 
+-### What Is Kept vs. Deleted by `./scripts/reset.sh`
++### What Is Kept vs. Deleted by `bash scripts/reset.sh`
+ 
+ - **Kept**: `.env` (your secrets, ports, and `LOAD_SAMPLE_DATA` setting) and all source/config files in the repository.
+ - **Deleted**: ONLY this project's Docker volumes (`refugee_postgres_data`, `refugee_minio_data`, `refugee_redis_data`), which wipes all existing database records, uploaded MinIO objects, and Keycloak/IAM/AWE state so they are freshly seeded without `Household`.
+diff --git a/scripts/grant-location-readonly.sh b/scripts/grant-location-readonly.sh
+index 8284a57..6ef4787 100755
+--- a/scripts/grant-location-readonly.sh
++++ b/scripts/grant-location-readonly.sh
+@@ -17,6 +17,20 @@ PG_USER="${POSTGRES_USER:-postgres}"
+ REG_DB="${REFUGEE_REGISTRY_DB:-refugee_registry_db}"
+ 
+ docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$REG_DB" <<'SQL'
+-GRANT SELECT ON TABLE ref_settlement_location TO dashboard_ro;
+-GRANT SELECT ON TABLE ref_settlement_location TO pbms_reader;
++DO $$
++BEGIN
++  IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'ref_settlement_location') THEN
++    RAISE EXCEPTION 'Table public.ref_settlement_location does not exist in this database yet';
++  END IF;
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_ro') THEN
++    GRANT SELECT ON TABLE public.ref_settlement_location TO dashboard_ro;
++  ELSE
++    RAISE NOTICE 'Role dashboard_ro does not exist yet; skipping grant';
++  END IF;
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pbms_reader') THEN
++    GRANT SELECT ON TABLE public.ref_settlement_location TO pbms_reader;
++  ELSE
++    RAISE NOTICE 'Role pbms_reader does not exist yet; skipping grant';
++  END IF;
++END $$;
+ SQL

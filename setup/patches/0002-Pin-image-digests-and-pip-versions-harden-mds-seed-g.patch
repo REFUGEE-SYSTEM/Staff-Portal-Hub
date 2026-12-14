@@ -1,0 +1,237 @@
+From 0799306a994e94874c0bb328e08b1a5d45d3774c Mon Sep 17 00:00:00 2001
+From: Vilbert Raj <vilbert@example.com>
+Date: Mon, 14 Dec 2026 14:46:52 +0530
+Subject: [PATCH 2/2] Pin image digests and pip versions, harden mds-seed/grant
+ scripts, update .env.example and .gitignore
+
+---
+ .env.example                       |  4 ++++
+ .gitignore                         |  3 +++
+ docker-compose.yml                 | 14 +++++++-------
+ docker/bootstrap/Dockerfile        |  4 ++--
+ docker/celery/Dockerfile           |  2 +-
+ docker/mds-seed/Dockerfile         |  2 +-
+ docker/mds-seed/entrypoint.sh      |  6 ++++++
+ docker/program-sync/Dockerfile     |  2 +-
+ docker/staff-ui/Dockerfile         |  4 ++--
+ scripts/grant-location-readonly.sh | 18 ++++++++++++++++--
+ 10 files changed, 43 insertions(+), 16 deletions(-)
+
+diff --git a/.env.example b/.env.example
+index 3f9d085..3b47a02 100644
+--- a/.env.example
++++ b/.env.example
+@@ -43,3 +43,7 @@ AWE_CALLBACK_SECRET_ID=CHANGE_ME_UUID
+ AWE_CALLBACK_HMAC_SECRET=CHANGE_ME
+ AWE_CALLBACK_CALLER_SERVICE=refugee
+ APPROVER_RESOLVER_SECRET=CHANGE_ME
++
++# PBMS-to-Registry Program Sync
++PBMS_PROGRAMS_URL=http://host.docker.internal:8350/programs
++PBMS_SYNC_INTERVAL=5
+diff --git a/.gitignore b/.gitignore
+index 73b32cc..c1465d4 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -32,3 +32,6 @@ generated/
+ .idea/
+ .vscode/
+ .DS_Store
++
++# Local backups
++*.bak-*
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 611f735..cd33ce6 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME:-refugee-registry}
+ 
+ services:
+   postgres:
+-    image: postgres:16
++    image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+     command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=256MB"]
+     environment:
+       POSTGRES_USER: ${POSTGRES_USER:-postgres}
+@@ -21,7 +21,7 @@ services:
+     restart: unless-stopped
+ 
+   redis:
+-    image: redis:7-alpine
++    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+     command: ["redis-server", "--appendonly", "yes"]
+     ports:
+       - "${REFUGEE_REDIS_PORT:-6481}:6379"
+@@ -53,7 +53,7 @@ services:
+     restart: unless-stopped
+ 
+   keycloak:
+-    image: quay.io/keycloak/keycloak:26.0
++    image: quay.io/keycloak/keycloak:26.0@sha256:09a381c715ab0b111835b70f2905955274843a219c6f27efb348e4d9f4086858
+     platform: linux/amd64
+     depends_on:
+       postgres:
+@@ -82,7 +82,7 @@ services:
+     restart: unless-stopped
+ 
+   iam-staff-api:
+-    image: openg2p/iam-staff-portal-api:1.3.0
++    image: openg2p/iam-staff-portal-api:1.3.0@sha256:fae7a4478001ee8a5b302592ae45484e0fa6efa85e0bce1a4cd5325b37c36980
+     extra_hosts:
+       - "localhost:host-gateway"
+     depends_on:
+@@ -132,7 +132,7 @@ services:
+     restart: unless-stopped
+ 
+   awe:
+-    image: openg2p/openg2p-awe:develop
++    image: openg2p/openg2p-awe:develop@sha256:65c27fe4e7a9a99950cb0afcfda24817627f29e67146c12f2cc101d944c05ccf
+     extra_hosts:
+       - "localhost:host-gateway"
+     depends_on:
+@@ -169,7 +169,7 @@ services:
+     restart: unless-stopped
+ 
+   id-generator:
+-    image: openg2p/openg2p-id-generator:1.0.0
++    image: openg2p/openg2p-id-generator:1.0.0@sha256:bf0c0784e7b0ca597bf59d565234ad4c364d442a4aa58dfb880545da57ca31b8
+     platform: linux/amd64
+     depends_on:
+       postgres:
+@@ -197,7 +197,7 @@ services:
+     restart: unless-stopped
+ 
+   master-data-api:
+-    image: openg2p/master-data-api:develop
++    image: openg2p/master-data-api:develop@sha256:b171156e0dad5340c3641f33ee75a6a311e4201c989e1082774a18eb8ebfa1d1
+     depends_on:
+       postgres:
+         condition: service_healthy
+diff --git a/docker/bootstrap/Dockerfile b/docker/bootstrap/Dockerfile
+index 5c67717..ba131d4 100644
+--- a/docker/bootstrap/Dockerfile
++++ b/docker/bootstrap/Dockerfile
+@@ -1,7 +1,7 @@
+-FROM openg2p/iam-staff-portal-api:1.3.0
++FROM openg2p/iam-staff-portal-api:1.3.0@sha256:fae7a4478001ee8a5b302592ae45484e0fa6efa85e0bce1a4cd5325b37c36980
+ 
+ USER root
+-RUN pip install --no-cache-dir psycopg2-binary minio
++RUN pip install --no-cache-dir psycopg2-binary==2.9.13 minio==7.2.20
+ 
+ COPY iam_registration_payload.json /opt/bootstrap/iam_registration_payload.json
+ COPY bootstrap.py /opt/bootstrap/bootstrap.py
+diff --git a/docker/celery/Dockerfile b/docker/celery/Dockerfile
+index bc4b339..a33c062 100644
+--- a/docker/celery/Dockerfile
++++ b/docker/celery/Dockerfile
+@@ -7,4 +7,4 @@ RUN python3 -c "import pathlib, openg2p_fastapi_common as c; p = pathlib.Path(c.
+ ENV REGISTRY_EXTENSION_MODULE=openg2p_registry_refugee_extension
+ 
+ COPY refugee-extension/ /app/refugee-extension/
+-RUN pip install --no-cache-dir packaging /app/refugee-extension
++RUN pip install --no-cache-dir packaging==26.4 /app/refugee-extension
+diff --git a/docker/mds-seed/Dockerfile b/docker/mds-seed/Dockerfile
+index c641049..6800df3 100644
+--- a/docker/mds-seed/Dockerfile
++++ b/docker/mds-seed/Dockerfile
+@@ -4,7 +4,7 @@ ARG OPENG2P_DATA_SHA=302ac29c91c87b32ceb80d6da1e04043cbc82d92
+ 
+ RUN apt-get update && apt-get install -y --no-install-recommends git \
+     && rm -rf /var/lib/apt/lists/* \
+-    && pip install --no-cache-dir psycopg2-binary boto3
++    && pip install --no-cache-dir psycopg2-binary==2.9.13 boto3
+ 
+ RUN git init /opt/openg2p-data \
+     && git -C /opt/openg2p-data remote add origin https://github.com/OpenG2P/openg2p-data.git \
+diff --git a/docker/mds-seed/entrypoint.sh b/docker/mds-seed/entrypoint.sh
+index d39eb29..d175409 100755
+--- a/docker/mds-seed/entrypoint.sh
++++ b/docker/mds-seed/entrypoint.sh
+@@ -16,6 +16,7 @@ export PGPASSWORD="${MD_PGPASSWORD:?MD_PGPASSWORD is required}"
+ MD_DB="${MD_PGDATABASE:-refugee_master_data_db}"
+ 
+ echo "[mds-seed] Waiting for ${MD_DB} schema (g2p_geo_levels) ..."
++SCHEMA_READY=0
+ for _ in $(seq 1 60); do
+   if python3 -c "
+ import os, psycopg2
+@@ -25,10 +26,15 @@ cur.execute(\"SELECT 1 FROM information_schema.tables WHERE table_name = 'g2p_ge
+ assert cur.fetchone() is not None
+ conn.close()
+ " 2>/dev/null; then
++    SCHEMA_READY=1
+     break
+   fi
+   sleep 2
+ done
++if [[ "${SCHEMA_READY}" -ne 1 ]]; then
++  echo "[mds-seed] ERROR: Timed out waiting for g2p_geo_levels in ${MD_DB}." >&2
++  exit 1
++fi
+ 
+ echo "[mds-seed] Applying MDS schema migrations ..."
+ python3 - <<'PY'
+diff --git a/docker/program-sync/Dockerfile b/docker/program-sync/Dockerfile
+index f86cdfe..62ec0f3 100644
+--- a/docker/program-sync/Dockerfile
++++ b/docker/program-sync/Dockerfile
+@@ -1,6 +1,6 @@
+ FROM python:3.12-slim
+ 
+-RUN pip install --no-cache-dir psycopg2-binary
++RUN pip install --no-cache-dir psycopg2-binary==2.9.13
+ 
+ WORKDIR /app
+ COPY scripts/sync_pbms_programs.py /app/sync_pbms_programs.py
+diff --git a/docker/staff-ui/Dockerfile b/docker/staff-ui/Dockerfile
+index 85d8c42..17e0825 100644
+--- a/docker/staff-ui/Dockerfile
++++ b/docker/staff-ui/Dockerfile
+@@ -1,6 +1,6 @@
+ # Refugee Registry — Staff Portal UI image (built from pinned upstream + ui/staff-ui/overrides).
+ 
+-FROM node:20-alpine AS builder
++FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS builder
+ 
+ RUN apk add --no-cache git bash
+ 
+@@ -19,7 +19,7 @@ RUN npm run build \
+  && mkdir -p /out/.next \
+  && cp -a .app/.next/static /out/.next/static
+ 
+-FROM node:20-alpine AS runner
++FROM node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 AS runner
+ WORKDIR /app
+ 
+ ENV NODE_ENV=production
+diff --git a/scripts/grant-location-readonly.sh b/scripts/grant-location-readonly.sh
+index 8284a57..6ef4787 100755
+--- a/scripts/grant-location-readonly.sh
++++ b/scripts/grant-location-readonly.sh
+@@ -17,6 +17,20 @@ PG_USER="${POSTGRES_USER:-postgres}"
+ REG_DB="${REFUGEE_REGISTRY_DB:-refugee_registry_db}"
+ 
+ docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U "$PG_USER" -d "$REG_DB" <<'SQL'
+-GRANT SELECT ON TABLE ref_settlement_location TO dashboard_ro;
+-GRANT SELECT ON TABLE ref_settlement_location TO pbms_reader;
++DO $$
++BEGIN
++  IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'ref_settlement_location') THEN
++    RAISE EXCEPTION 'Table public.ref_settlement_location does not exist in this database yet';
++  END IF;
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_ro') THEN
++    GRANT SELECT ON TABLE public.ref_settlement_location TO dashboard_ro;
++  ELSE
++    RAISE NOTICE 'Role dashboard_ro does not exist yet; skipping grant';
++  END IF;
++  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pbms_reader') THEN
++    GRANT SELECT ON TABLE public.ref_settlement_location TO pbms_reader;
++  ELSE
++    RAISE NOTICE 'Role pbms_reader does not exist yet; skipping grant';
++  END IF;
++END $$;
+ SQL
+-- 
+2.43.0
+

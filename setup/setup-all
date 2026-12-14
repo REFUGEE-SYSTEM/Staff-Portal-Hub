@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Idempotent multi-repo orchestrator for the 6 Refugee System modules.
+# Fails loudly on errors (no hidden || true or --optional).
+# Never regenerates a DB password when a repo's Postgres volume already exists.
+# Never prints real secrets.
+#
+# Usage: bash setup-all [--root <dir>] [--skip-prereqs]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+SKIP_PREREQS=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --root) ROOT_DIR="$2"; shift 2 ;;
+    --skip-prereqs) SKIP_PREREQS=1; shift ;;
+    -h|--help)
+      echo "Usage: bash setup-all [--root <dir>] [--skip-prereqs]"
+      exit 0
+      ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+run_step() {
+  local label="$1" fix="$2"
+  shift 2
+  printf '\n[setup-all] >>> %s\n' "$label"
+  if "$@"; then
+    printf '[PASS] %s\n' "$label"
+  else
+    printf '[FAIL] %s\n       Fix: %s\n' "$label" "$fix" >&2
+    exit 1
+  fi
+}
+
+read_kv() {
+  python3 - "$1" "$2" <<'PY'
+import sys
+path, key = sys.argv[1], sys.argv[2]
+val = ""
+with open(path, encoding="utf-8") as f:
+    for line in f:
+        line = line.rstrip("\r\n")
+        if line.startswith(key + "="):
+            val = line.split("=", 1)[1].strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                val = val[1:-1]
+print(val)
+PY
+}
+
+# 0. Prerequisites
+if [[ "$SKIP_PREREQS" -eq 0 ]]; then
+  run_step "check-prereqs" "Fix the failures reported by: bash $ROOT_DIR/check-prereqs --allow-running" \
+    bash "$ROOT_DIR/check-prereqs" --allow-running --root "$ROOT_DIR"
+fi
+
+# 1. Safety guard: never auto-generate a new .env if a Postgres data volume already exists
+guard_volume_env() {
+  local repo="$1" vol_hint="$2" env_file="$ROOT_DIR/$repo/.env"
+  if [[ ! -f "$env_file" ]]; then
+    if docker volume ls --format '{{.Name}}' | grep -qE "(^|_)${vol_hint}$"; then
+      printf '[FAIL] Volume matching *%s already exists, but %s is missing.\n' "$vol_hint" "$env_file" >&2
+      printf '       Refusing to generate a new password that would mismatch the existing database.\n' >&2
+      printf '       Restore your original .env file, or explicitly remove the old volume before re-running.\n' >&2
+      exit 1
+    fi
+  fi
+}
+
+guard_volume_env "Refugee-Registry" "refugee_postgres_data"
+guard_volume_env "Refugee-PBMS" "refugee_pbms_postgres_data"
+guard_volume_env "Refugee-SPAR" "refugee_spar_postgres_data"
+guard_volume_env "Refugee-G2P-Bridge" "refugee_bridge_postgres_data"
+
+# 2. Create env files (idempotent; preserves existing .env values)
+for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard; do
+  run_step "init-env ($r)" "cd $ROOT_DIR/$r && bash scripts/init-env.sh" \
+    bash -c "cd '$ROOT_DIR/$r' && bash scripts/init-env.sh"
+done
+
+if [[ ! -f "$ROOT_DIR/Staff-Portal-Hub/Portal_hub/.env" ]]; then
+  run_step "init-env (Portal_hub)" "cp $ROOT_DIR/Staff-Portal-Hub/Portal_hub/.env.example $ROOT_DIR/Staff-Portal-Hub/Portal_hub/.env" \
+    cp "$ROOT_DIR/Staff-Portal-Hub/Portal_hub/.env.example" "$ROOT_DIR/Staff-Portal-Hub/Portal_hub/.env"
+fi
+
+# 3. Sync shared Keycloak admin password silently (never print secrets)
+run_step "sync shared Keycloak admin password" "Check REFUGEE_KEYCLOAK_ADMIN_PASSWORD in Refugee-Registry/.env" \
+  python3 - "$ROOT_DIR" <<'PY'
+import os, sys
+
+root = sys.argv[1]
+reg_env = os.path.join(root, "Refugee-Registry", ".env")
+targets = [
+    (os.path.join(root, "Refugee-PBMS", ".env"), "PBMS_KEYCLOAK_ADMIN_PASSWORD"),
+    (os.path.join(root, "Staff-Portal-Hub", "Portal_hub", ".env"), "KEYCLOAK_ADMIN_PASSWORD"),
+]
+
+kc_pw = ""
+with open(reg_env, encoding="utf-8") as f:
+    for line in f:
+        if line.startswith("REFUGEE_KEYCLOAK_ADMIN_PASSWORD="):
+            kc_pw = line.split("=", 1)[1].strip()
+
+if not kc_pw or kc_pw in ("CHANGE_ME", "__CHANGE_ME__"):
+    raise SystemExit("REFUGEE_KEYCLOAK_ADMIN_PASSWORD is missing or still a placeholder")
+
+for path, key in targets:
+    if not os.path.isfile(path):
+        continue
+    with open(path, encoding="utf-8") as f:
+        lines = f.readlines()
+    out = []
+    found = False
+    for line in lines:
+        if line.startswith(f"{key}=") or line.startswith(f"# {key}="):
+            out.append(f"{key}={kc_pw}\n")
+            found = True
+        else:
+            out.append(line)
+    if not found:
+        out.append(f"\n{key}={kc_pw}\n")
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(out)
+PY
+
+# 4. Bring up stacks in strict dependency order
+for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard; do
+  run_step "up ($r)" "cd $ROOT_DIR/$r && bash scripts/up.sh" \
+    bash -c "cd '$ROOT_DIR/$r' && bash scripts/up.sh"
+done
+
+# 5. Bridge treasury seed & delivery confirmation DDL
+run_step "bridge:seed-demo" "cd $ROOT_DIR/Refugee-G2P-Bridge && bash scripts/seed-demo.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-G2P-Bridge' && bash scripts/seed-demo.sh"
+
+run_step "bridge:delivery-confirmations-table" "cd $ROOT_DIR/Refugee-G2P-Bridge && bash scripts/create-delivery-confirmations-table.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-G2P-Bridge' && bash scripts/create-delivery-confirmations-table.sh"
+
+run_step "bridge:delivery-summary-view" "cd $ROOT_DIR/Refugee-G2P-Bridge && bash scripts/create-delivery-confirmations-summary-view.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-G2P-Bridge' && bash scripts/create-delivery-confirmations-summary-view.sh"
+
+# 6. PBMS read-only access on Registry
+REG_PROJ="$(read_kv "$ROOT_DIR/Refugee-Registry/.env" COMPOSE_PROJECT_NAME)"
+REG_PROJ="${REG_PROJ:-refugee-registry}"
+run_step "pbms:grant-registry-readonly" "cd $ROOT_DIR/Refugee-PBMS && bash scripts/grant-registry-readonly.sh $REG_PROJ" \
+  bash -c "cd '$ROOT_DIR/Refugee-PBMS' && bash scripts/grant-registry-readonly.sh '$REG_PROJ'"
+
+# 7. Seed SPAR demo mappings (uses cross-OS host.docker.internal)
+SR_USER="$(read_kv "$ROOT_DIR/Refugee-PBMS/.env" PBMS_SR_DB_USER)"
+SR_USER="${SR_USER:-pbms_reader}"
+SR_PASS="$(read_kv "$ROOT_DIR/Refugee-PBMS/.env" PBMS_SR_DB_PASSWORD)"
+SR_DB="$(read_kv "$ROOT_DIR/Refugee-PBMS/.env" PBMS_SR_DB_NAME)"
+SR_DB="${SR_DB:-refugee_registry_db}"
+REG_PORT="$(read_kv "$ROOT_DIR/Refugee-Registry/.env" REFUGEE_POSTGRES_PORT)"
+REG_PORT="${REG_PORT:-5535}"
+run_step "spar:seed-demo" "cd $ROOT_DIR/Refugee-SPAR && bash scripts/seed-demo.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-SPAR' && REGISTRY_RO_DSN='postgresql://${SR_USER}:${SR_PASS}@host.docker.internal:${REG_PORT}/${SR_DB}' bash scripts/seed-demo.sh"
+
+# 8. Seed PBMS programmes + Uganda master data
+run_step "pbms:seed-programs" "cd $ROOT_DIR/Refugee-PBMS && bash scripts/seed-programs.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-PBMS' && bash scripts/seed-programs.sh"
+
+# 9. Cross-DB read-only grants
+run_step "bridge:grant-bridge-readonly" "cd $ROOT_DIR/Refugee-G2P-Bridge && bash scripts/grant-bridge-readonly.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-G2P-Bridge' && bash scripts/grant-bridge-readonly.sh"
+
+for gs in \
+  grant-dashboard-readonly.sh \
+  grant-beneficiaries-readonly.sh \
+  grant-bridge-readonly.sh \
+  grant-dashboard-deliveries.sh \
+  grant-dashboard-inkind.sh; do
+  run_step "dashboard:$gs" "cd $ROOT_DIR/Refugee-Dashboard && bash scripts/$gs" \
+    bash -c "cd '$ROOT_DIR/Refugee-Dashboard' && bash scripts/$gs"
+done
+
+run_step "registry:grant-location-readonly" "cd $ROOT_DIR/Refugee-Registry && bash scripts/grant-location-readonly.sh" \
+  bash -c "cd '$ROOT_DIR/Refugee-Registry' && bash scripts/grant-location-readonly.sh"
+
+# 10. Portal Hub Keycloak client & roles (NO --optional; fail loudly)
+run_step "portal-hub:setup-keycloak" "cd $ROOT_DIR/Staff-Portal-Hub/Portal_hub && npm run setup:sso" \
+  bash -c "cd '$ROOT_DIR/Staff-Portal-Hub/Portal_hub' && node scripts/setup-keycloak.mjs"
+
+# 11. Final environment diagnosis
+run_step "diagnose-environment" "bash $ROOT_DIR/Refugee-PBMS/scripts/diagnose-environment.sh --root $ROOT_DIR" \
+  bash "$ROOT_DIR/Refugee-PBMS/scripts/diagnose-environment.sh" --root "$ROOT_DIR"
+
+printf '\n[setup-all] Complete. Start the Portal Hub UI with:\n  cd %s/Staff-Portal-Hub/Portal_hub && npm install && npm run dev\n' "$ROOT_DIR"
