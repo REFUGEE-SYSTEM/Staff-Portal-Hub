@@ -89,17 +89,24 @@ check_tools() {
 get_code() {
   STEP="get code"; say "Getting the latest code"
   [[ ! -d "$ROOT/REFUGEE_PBMS" || -d "$ROOT/Refugee-PBMS" ]] || die "Rename folder REFUGEE_PBMS to Refugee-PBMS, then run again."
-  local repo dir remote want cur
+  local repo dir want cur cur_origin
   for repo in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard Staff-Portal-Hub; do
-    dir="$ROOT/$repo"; remote="$repo"; [[ "$repo" == Refugee-PBMS ]] && remote=REFUGEE_PBMS
+    dir="$ROOT/$repo"
     want="$BRANCH"; [[ "$repo" == Refugee-Registry ]] && want="$REG_BRANCH"
     STEP="get code: $repo"
     if [[ ! -e "$dir/.git" ]]; then
-      git clone --branch "$want" "$REPO_BASE/$remote" "$dir"
+      git clone --branch "$want" "$REPO_BASE/$repo" "$dir"
       continue
     fi
     [[ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ]] ||
       die "$repo has edited files. Commit or stash them yourself, then run again."
+    if [[ "$repo" == Refugee-PBMS ]]; then
+      cur_origin="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
+      if [[ "$cur_origin" =~ /REFUGEE_PBMS(\.git)?$ ]]; then
+        echo "[INFO] Refugee-PBMS: updating origin remote from renamed REFUGEE_PBMS to Refugee-PBMS"
+        git -C "$dir" remote set-url origin "$REPO_BASE/Refugee-PBMS"
+      fi
+    fi
     git -C "$dir" fetch origin "$want"
     cur="$(git -C "$dir" branch --show-current)"
     if [[ "$cur" != "$want" ]]; then
