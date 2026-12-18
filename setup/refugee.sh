@@ -188,12 +188,14 @@ prepare_env() {
     [Refugee-SPAR]="SPAR_DB_PASSWORD"
     [Refugee-G2P-Bridge]="BRIDGE_DB_PASSWORD"
   )
-  for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard; do
+  for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard Portal_hub; do
+    local env_target="$ROOT/$r/.env"
+    [[ "$r" == "Portal_hub" ]] && env_target="$ROOT/Staff-Portal-Hub/Portal_hub/.env"
     vol_exists=0
     if [[ -n "${VOL_FOR[$r]:-}" ]] && has_volume "${VOL_FOR[$r]}"; then
       vol_exists=1
     fi
-    python3 - "$ROOT/$r/.env" "${WAS_NEW[$r]}" "$SECURE" "$vol_exists" "${DBKEY_FOR[$r]:-}" <<'PY'
+    python3 - "$env_target" "${WAS_NEW[$r]}" "$SECURE" "$vol_exists" "${DBKEY_FOR[$r]:-}" <<'PY'
 import re, secrets, sys, uuid
 
 env_path, is_new, secure, vol_exists, db_key = (
@@ -228,8 +230,8 @@ for line in lines:
         continue
 
     if secure:
-        # In SECURE=1 mode, only fill missing/placeholder values (never overwrite existing real values)
-        if is_placeholder:
+        # In SECURE=1 mode, fill missing/placeholder values AND replace demo "admin" on NEW .env
+        if is_placeholder or (is_new and is_secret_key(k) and v == "admin"):
             new_val = str(uuid.uuid4()) if is_uuid_key(k, v) else gen_secret()
             out.append(f"{k}={new_val}\n")
             changed = True

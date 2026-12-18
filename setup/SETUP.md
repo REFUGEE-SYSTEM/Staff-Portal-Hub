@@ -68,6 +68,8 @@ npm run dev
 
 > **Branch note:** Pass `BRANCH=failures-and-fixes` (or `--branch failures-and-fixes` with `install.sh`/`update.sh`) before `failures-and-fixes` is merged into `develop`. After merging, omit it (defaults to `develop`). `Refugee-Registry` is owned by another maintainer and stays on `develop`.
 
+> **Hand-copying `.env` files:** Our 5 repos' `.env.example` templates include demo defaults (`admin`). For Registry by hand: `cp setup/registry.env.demo ../Refugee-Registry/.env` (optionally generate a fresh UUID for `AWE_CALLBACK_SECRET_ID` with `python3 -c 'import uuid; print(uuid.uuid4())'`). For any repo, running `bash scripts/init-env.sh` fills remaining `CHANGE_ME` tokens/secrets automatically.
+
 > **Single Keycloak rule:** `Refugee-Registry` owns the shared Keycloak instance on port `8280` (`refugee` realm). Do **not** run `Refugee-PBMS/docker-compose.keycloak.yml` or `Staff-Portal-Hub/Portal_hub/docker-compose.keycloak.yml` when Registry is running.
 
 ---
