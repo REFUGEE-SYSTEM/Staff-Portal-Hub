@@ -156,7 +156,7 @@ check_url "Registry" "UI /en" "http://localhost:3150/en" "^(200|301|302|307|308)
 check_url "Registry" "Staff API /ping" "http://localhost:8271/ping" "^200$" "Check refugee-registry-staff-api-1 logs"
 check_url "Keycloak" "refugee OIDC discovery" "http://localhost:8280/realms/refugee/.well-known/openid-configuration" "^200$" "Check refugee-registry-keycloak-1 logs"
 check_url "PBMS" "Odoo /web/login" "http://localhost:8369/web/login" "^(200|302|303)$" "Check refugee-pbms-pbms-odoo-1 logs"
-check_url "PBMS" "Staff API /programs" "http://localhost:8350/programs" "^(200|401|403)$" "If 404, rebuild Refugee-PBMS from develop/preprod-setup (missing controllers/programs.py)"
+check_url "PBMS" "Staff API /programs" "http://localhost:8350/programs" "^(200|401|403)$" "If 404, rebuild Refugee-PBMS from develop/failures-and-fixes (missing controllers/programs.py)"
 check_url "SPAR" "Mapper API /ping" "http://localhost:8390/ping" "^200$" "Check refugee-spar-spar-mapper-api-1 logs"
 check_url "SPAR" "Bene API /ping" "http://localhost:8391/ping" "^200$" "Check refugee-spar-spar-bene-api-1 logs"
 check_url "Bridge" "Partner API /ping" "http://localhost:8395/ping" "^200$" "Check refugee-g2p-bridge-bridge-partner-api-1 logs"

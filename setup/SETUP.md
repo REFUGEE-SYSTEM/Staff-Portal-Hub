@@ -1,4 +1,4 @@
-# Refugee System — Unified Setup Guide (`preprod-setup`)
+# Refugee System — Unified Setup Guide (`failures-and-fixes`)
 
 One guide to bring up all 6 repositories together on a fresh machine with no manual fixes:
 `Refugee-Registry`, `Refugee-PBMS`, `Refugee-G2P-Bridge`, `Refugee-SPAR`, `Refugee-Dashboard`, and `Staff-Portal-Hub` (`Portal_hub/`).
@@ -52,8 +52,8 @@ Clone all 6 repositories into one parent directory (or let `install.sh --clone-b
 ```bash
 # Option A: clone Staff-Portal-Hub first, then let install.sh clone the rest
 mkdir -p ~/refugee-system && cd ~/refugee-system
-git clone --branch preprod-setup <STAFF_PORTAL_HUB_URL> Staff-Portal-Hub
-bash Staff-Portal-Hub/setup/install.sh --clone-base <GIT_URL_PREFIX> --branch preprod-setup
+git clone --branch failures-and-fixes <STAFF_PORTAL_HUB_URL> Staff-Portal-Hub
+bash Staff-Portal-Hub/setup/refugee.sh
 
 # Option B: all 6 repos already cloned as siblings
 bash Staff-Portal-Hub/setup/check-prereqs
@@ -66,9 +66,23 @@ npm run dev
 # Open http://localhost:5173 (must use localhost for Keycloak PKCE)
 ```
 
-> **Branch note:** Pass `--branch preprod-setup` before `preprod-setup` is merged into `develop`. After merging, omit `--branch` (defaults to `develop`). `Refugee-Registry` is owned by another maintainer and stays on `origin/develop`.
+> **Branch note:** Pass `BRANCH=failures-and-fixes` (or `--branch failures-and-fixes` with `install.sh`/`update.sh`) before `failures-and-fixes` is merged into `develop`. After merging, omit it (defaults to `develop`). `Refugee-Registry` is owned by another maintainer and stays on `develop`.
 
 > **Single Keycloak rule:** `Refugee-Registry` owns the shared Keycloak instance on port `8280` (`refugee` realm). Do **not** run `Refugee-PBMS/docker-compose.keycloak.yml` or `Staff-Portal-Hub/Portal_hub/docker-compose.keycloak.yml` when Registry is running.
+
+---
+
+## Default Logins (Demo Mode)
+
+By default, `refugee.sh` uses simple demo passwords (`admin`) on fresh installs so you can log in immediately. **Do not use demo passwords on a public server** — pass `SECURE=1` or `--secure` (`SECURE=1 bash Staff-Portal-Hub/setup/refugee.sh` or `bash Staff-Portal-Hub/setup/refugee.sh --secure`) to generate random secrets instead.
+
+| Service | URL | Username | Password |
+|---|---|---|---|
+| Staff Portal Hub (Keycloak SSO) | `http://localhost:5173` | `admin` (or `staff` / `alex.carter`) | `admin` (demo user `staff`: `staff`) |
+| Keycloak Admin Console | `http://localhost:8280` | `admin` | `admin` |
+| PBMS Odoo | `http://localhost:8369/web/login` | `admin` (or SSO via Keycloak) | `admin` |
+| Registry Staff UI | `http://localhost:3150/en` | SSO via Keycloak (`admin`) | `admin` |
+| MinIO Console | `http://localhost:9101` | `refugeeadmin` | `admin` |
 
 ---
 
@@ -92,8 +106,8 @@ npm run dev
 |---|---|---|
 | `setup-all` refuses to generate `.env` | Postgres volume already exists without `.env` | Restore the original `.env`, or explicitly delete the old volume before re-running |
 | Port `8280` already in use | Second Keycloak compose started | Stop `refugee-pbms-keycloak` / `portal-hub-keycloak` and keep only Registry Keycloak |
-| `host.docker.internal` fails on Linux | Old compose file missing `extra_hosts` | Ensure all repos are on `preprod-setup` (`Refugee-SPAR/docker-compose.yml` adds `host-gateway`) |
-| `program-sync` logs 404 on `/programs` | `Refugee-PBMS` image built from `feature/self-setup` instead of `origin/develop` / `preprod-setup` | Rebuild `pbms-staff-api` from `preprod-setup` |
+| `host.docker.internal` fails on Linux | Old compose file missing `extra_hosts` | Ensure all repos are on `failures-and-fixes` (`Refugee-SPAR/docker-compose.yml` adds `host-gateway`) |
+| `program-sync` logs 404 on `/programs` | `Refugee-PBMS` image built from `feature/self-setup` instead of `origin/develop` / `failures-and-fixes` | Rebuild `pbms-staff-api` from `failures-and-fixes` |
 | Portal Hub login fails with Web Crypto error | Opened via LAN IP instead of `localhost` | Open `http://localhost:5173` (or serve over HTTPS) |
 | `npm run setup:sso` fails with 401 | `KEYCLOAK_ADMIN_PASSWORD` doesn't match Registry | Re-run `bash Staff-Portal-Hub/setup/setup-all` |
 | Any unexpected error | Multiple possible causes | Run `bash Staff-Portal-Hub/setup/doctor.sh` for a full redacted diagnostic report |
