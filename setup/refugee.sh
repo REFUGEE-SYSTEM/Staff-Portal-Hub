@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
 # refugee.sh - one command to install OR update the whole refugee system.
-# Usage:  bash refugee.sh [project-folder]
+# Usage:  bash refugee.sh [--secure] [project-folder]
 # Safe to run again. Never deletes volumes, never stashes or discards code.
 # Demo data is seeded only for databases that did not exist before.
+# Set SECURE=1 (or pass --secure) to generate random secrets instead of demo defaults.
 
 main() {
 set -Eeuo pipefail
 umask 022
 
-local here script_dir
+local here script_dir target_dir=""
 here="$PWD"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [[ -n "${1:-}" ]]; then mkdir -p "$1"; ROOT="$(cd "$1" && pwd)"
+SECURE="${SECURE:-0}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --secure) SECURE=1; shift ;;
+    -*) die "Unknown option: $1" ;;
+    *) target_dir="$1"; shift ;;
+  esac
+done
+
+if [[ -n "$target_dir" ]]; then mkdir -p "$target_dir"; ROOT="$(cd "$target_dir" && pwd)"
 elif [[ "$script_dir" == */Staff-Portal-Hub/setup ]]; then ROOT="$(cd "$script_dir/../.." && pwd)"
 else ROOT="$here"; fi
 
@@ -25,6 +35,11 @@ exec > >(tee -a "$LOG") 2>&1
 trap 'on_error' ERR
 
 say "Project folder: $ROOT"
+if [[ "$SECURE" == "1" ]]; then
+  echo "Using SECURE mode (random generated passwords)."
+else
+  echo "Using DEMO passwords (admin/admin). Do not use on a public server. Run with SECURE=1 for random."
+fi
 check_tools
 get_code
 note_new_databases
@@ -74,17 +89,24 @@ check_tools() {
 get_code() {
   STEP="get code"; say "Getting the latest code"
   [[ ! -d "$ROOT/REFUGEE_PBMS" || -d "$ROOT/Refugee-PBMS" ]] || die "Rename folder REFUGEE_PBMS to Refugee-PBMS, then run again."
-  local repo dir remote want cur
+  local repo dir want cur cur_origin
   for repo in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard Staff-Portal-Hub; do
-    dir="$ROOT/$repo"; remote="$repo"; [[ "$repo" == Refugee-PBMS ]] && remote=REFUGEE_PBMS
+    dir="$ROOT/$repo"
     want="$BRANCH"; [[ "$repo" == Refugee-Registry ]] && want="$REG_BRANCH"
     STEP="get code: $repo"
     if [[ ! -e "$dir/.git" ]]; then
-      git clone --branch "$want" "$REPO_BASE/$remote" "$dir"
+      git clone --branch "$want" "$REPO_BASE/$repo" "$dir"
       continue
     fi
     [[ -z "$(git -C "$dir" status --porcelain --untracked-files=no)" ]] ||
       die "$repo has edited files. Commit or stash them yourself, then run again."
+    if [[ "$repo" == Refugee-PBMS ]]; then
+      cur_origin="$(git -C "$dir" remote get-url origin 2>/dev/null || true)"
+      if [[ "$cur_origin" =~ /REFUGEE_PBMS(\.git)?$ ]]; then
+        echo "[INFO] Refugee-PBMS: updating origin remote from renamed REFUGEE_PBMS to Refugee-PBMS"
+        git -C "$dir" remote set-url origin "$REPO_BASE/Refugee-PBMS"
+      fi
+    fi
     git -C "$dir" fetch origin "$want"
     cur="$(git -C "$dir" branch --show-current)"
     if [[ "$cur" != "$want" ]]; then
@@ -104,8 +126,19 @@ note_new_databases() {
 }
 
 guard_env() {
-  [[ -f "$ROOT/$1/.env" ]] || ! has_volume "$2" ||
-    die "$1/.env is missing but its database already exists. Restore your old .env file."
+  local repo="$1" vol="$2" db_key="${3:-}"
+  local env_file="$ROOT/$repo/.env"
+  if has_volume "$vol"; then
+    [[ -f "$env_file" ]] ||
+      die "$repo/.env is missing but its database already exists. Restore your old .env file."
+    if [[ -n "$db_key" ]]; then
+      local val
+      val="$(kv "$env_file" "$db_key")"
+      if [[ -z "$val" || "$val" == *CHANGE_ME* ]]; then
+        die "$db_key is empty or a placeholder in $repo/.env, but database volume '$vol' already exists. Put the old password back."
+      fi
+    fi
+  fi
 }
 
 add_new_keys() {
@@ -132,25 +165,115 @@ PY
 
 prepare_env() {
   STEP="env files"; say "Preparing .env files"
-  guard_env Refugee-Registry refugee_postgres_data
-  guard_env Refugee-PBMS refugee_pbms_postgres_data
-  guard_env Refugee-SPAR refugee_spar_postgres_data
-  guard_env Refugee-G2P-Bridge refugee_bridge_postgres_data
-  local b="$ROOT/Refugee-G2P-Bridge/.env"
-  if [[ -f "$b" ]] && has_volume refugee_bridge_postgres_data; then
-    case "$(kv "$b" BRIDGE_DB_PASSWORD)" in
-      ""|__CHANGE_ME__) die "BRIDGE_DB_PASSWORD is empty in Refugee-G2P-Bridge/.env but the database exists. Put the old password back." ;;
-    esac
-  fi
-  local r
+  guard_env Refugee-Registry refugee_postgres_data POSTGRES_PASSWORD
+  guard_env Refugee-PBMS refugee_pbms_postgres_data PBMS_DB_PASSWORD
+  guard_env Refugee-SPAR refugee_spar_postgres_data SPAR_DB_PASSWORD
+  guard_env Refugee-G2P-Bridge refugee_bridge_postgres_data BRIDGE_DB_PASSWORD
+
+  local r is_new vol_exists
+  local -A WAS_NEW=()
   for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard; do
     STEP="env: $r"
+    [[ -f "$ROOT/$r/.env" ]] && WAS_NEW[$r]=0 || WAS_NEW[$r]=1
     (cd "$ROOT/$r" && bash scripts/init-env.sh)
     add_new_keys "$ROOT/$r"
   done
   local p="$ROOT/Staff-Portal-Hub/Portal_hub"
-  [[ -f "$p/.env" ]] || cp "$p/.env.example" "$p/.env"
+  [[ -f "$p/.env" ]] && WAS_NEW[Portal_hub]=0 || { WAS_NEW[Portal_hub]=1; cp "$p/.env.example" "$p/.env"; }
   add_new_keys "$p"
+
+  STEP="env: apply defaults"
+  local -A VOL_FOR=(
+    [Refugee-Registry]="refugee_postgres_data"
+    [Refugee-PBMS]="refugee_pbms_postgres_data"
+    [Refugee-SPAR]="refugee_spar_postgres_data"
+    [Refugee-G2P-Bridge]="refugee_bridge_postgres_data"
+  )
+  local -A DBKEY_FOR=(
+    [Refugee-Registry]="POSTGRES_PASSWORD"
+    [Refugee-PBMS]="PBMS_DB_PASSWORD"
+    [Refugee-SPAR]="SPAR_DB_PASSWORD"
+    [Refugee-G2P-Bridge]="BRIDGE_DB_PASSWORD"
+  )
+  for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard Portal_hub; do
+    local env_target="$ROOT/$r/.env"
+    [[ "$r" == "Portal_hub" ]] && env_target="$ROOT/Staff-Portal-Hub/Portal_hub/.env"
+    vol_exists=0
+    if [[ -n "${VOL_FOR[$r]:-}" ]] && has_volume "${VOL_FOR[$r]}"; then
+      vol_exists=1
+    fi
+    python3 - "$env_target" "${WAS_NEW[$r]}" "$SECURE" "$vol_exists" "${DBKEY_FOR[$r]:-}" <<'PY'
+import re, secrets, sys, uuid
+
+env_path, is_new, secure, vol_exists, db_key = (
+    sys.argv[1], sys.argv[2] == "1", sys.argv[3] == "1", sys.argv[4] == "1", sys.argv[5]
+)
+lines = open(env_path, encoding="utf-8").read().splitlines(keepends=True)
+kv_re = re.compile(r'^([A-Za-z_]\w*)=(.*)$')
+
+def is_secret_key(k):
+    return any(s in k for s in ("PASSWORD", "SECRET", "TOKEN"))
+
+def is_uuid_key(k, v):
+    return k.endswith("_UUID") or k == "AWE_CALLBACK_SECRET_ID" or "CHANGE_ME_UUID" in v
+
+def gen_secret():
+    return secrets.token_urlsafe(24).replace("-", "A").replace("_", "B")
+
+out = []
+changed = False
+for line in lines:
+    raw = line.rstrip("\r\n")
+    m = kv_re.match(raw)
+    if not m:
+        out.append(line)
+        continue
+    k, v = m.group(1), m.group(2).strip()
+    is_placeholder = (v == "" and is_secret_key(k)) or ("CHANGE_ME" in v)
+
+    # Never alter an existing DB password when its volume already exists
+    if k == db_key and vol_exists:
+        out.append(line)
+        continue
+
+    if secure:
+        # In SECURE=1 mode, fill missing/placeholder values AND replace demo "admin" on NEW .env
+        if is_placeholder or (is_new and is_secret_key(k) and v == "admin"):
+            new_val = str(uuid.uuid4()) if is_uuid_key(k, v) else gen_secret()
+            out.append(f"{k}={new_val}\n")
+            changed = True
+        else:
+            out.append(line)
+    else:
+        # Demo mode: fill on NEW .env (for secret/password keys) OR if empty/CHANGE_ME
+        if is_uuid_key(k, v):
+            if is_placeholder:
+                out.append(f"{k}={uuid.uuid4()}\n")
+                changed = True
+            elif is_new:
+                # Keep valid UUID generated by init-env.sh
+                try:
+                    uuid.UUID(v)
+                    out.append(line)
+                except ValueError:
+                    out.append(f"{k}={uuid.uuid4()}\n")
+                    changed = True
+            else:
+                out.append(line)
+        elif is_secret_key(k) and (is_new or is_placeholder):
+            if v != "admin":
+                out.append(f"{k}=admin\n")
+                changed = True
+            else:
+                out.append(line)
+        else:
+            out.append(line)
+
+if changed:
+    with open(env_path, "w", encoding="utf-8") as f:
+        f.writelines(out)
+PY
+  done
 
   STEP="env: shared Keycloak password"
   python3 - "$ROOT" <<'PY'
@@ -161,13 +284,22 @@ m = re.search(r'^REFUGEE_KEYCLOAK_ADMIN_PASSWORD=(.*)$', text, re.M)
 pw = m.group(1).strip() if m else ""
 if not pw or "CHANGE_ME" in pw:
     raise SystemExit("REFUGEE_KEYCLOAK_ADMIN_PASSWORD is not set in Refugee-Registry/.env")
-for path, k in [("Refugee-PBMS/.env", "PBMS_KEYCLOAK_ADMIN_PASSWORD"),
-                ("Staff-Portal-Hub/Portal_hub/.env", "KEYCLOAK_ADMIN_PASSWORD")]:
+for path, pairs in [
+    ("Refugee-PBMS/.env", [("PBMS_KEYCLOAK_ADMIN_PASSWORD", pw)]),
+    ("Staff-Portal-Hub/Portal_hub/.env", [("KEYCLOAK_ADMIN", "admin"), ("KEYCLOAK_ADMIN_PASSWORD", pw)]),
+]:
     p = os.path.join(root, path)
     body = open(p, encoding="utf-8").read()
-    body, n = re.subn(rf'^#? ?{k}=.*$', lambda _: f"{k}={pw}", body, flags=re.M)
-    if not n:
-        body += f"\n{k}={pw}\n"
+    for k, val in pairs:
+        if k == "KEYCLOAK_ADMIN":
+            # Only uncomment/set if commented or placeholder; preserve custom non-empty user
+            body, n = re.subn(rf'^#\s*{k}=.*$', f"{k}={val}", body, flags=re.M)
+            if not n and not re.search(rf'^{k}=.+$', body, flags=re.M):
+                body += f"\n{k}={val}\n"
+        else:
+            body, n = re.subn(rf'^#? ?{k}=.*$', lambda _: f"{k}={val}", body, flags=re.M)
+            if not n:
+                body += f"\n{k}={val}\n"
     open(p, "w", encoding="utf-8").write(body)
 PY
 }

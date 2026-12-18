@@ -9,8 +9,8 @@ All setup scripts live in **`Staff-Portal-Hub/setup/`** (no separate `refugee-se
 ## 0. How the VM Gets the Code (`git bundle`)
 
 ### Branch Expectations Before vs. After Merge
-- **Before `preprod-setup` is merged into `develop`:** pass `--branch preprod-setup` to `install.sh` and `update.sh`.
-- **After `preprod-setup` is merged into `develop`:** omit `--branch` (both default to `develop`).
+- **Before `failures-and-fixes` is merged into `develop`:** pass `--branch failures-and-fixes` to `install.sh` and `update.sh`.
+- **After `failures-and-fixes` is merged into `develop`:** omit `--branch` (both default to `develop`).
 - **`Refugee-Registry`:** out of scope for our fixes — always uses `origin/develop` (`3945d1b`).
 
 ### On This Machine (Create Bundles — Read-Only)
@@ -20,7 +20,7 @@ mkdir -p "$OUT"
 WT=/home/vilbertraj/work/REFUGEE-PROJECT-preprod
 
 for r in Refugee-Registry Refugee-PBMS Refugee-G2P-Bridge Refugee-SPAR Refugee-Dashboard Staff-Portal-Hub; do
-  git -C "$WT/$r" bundle create "$OUT/${r}.bundle" preprod-setup
+  git -C "$WT/$r" bundle create "$OUT/${r}.bundle" failures-and-fixes
 done
 ls -lh "$OUT"
 ```
@@ -33,7 +33,7 @@ mkdir -p ~/refugee-clean-test && cd ~/refugee-clean-test
 BUNDLES=~/refugee-bundles
 
 for r in Refugee-Registry Refugee-PBMS Refugee-G2P-Bridge Refugee-SPAR Refugee-Dashboard Staff-Portal-Hub; do
-  git clone -b preprod-setup "$BUNDLES/${r}.bundle" "$r"
+  git clone -b failures-and-fixes "$BUNDLES/${r}.bundle" "$r"
 done
 ```
 
@@ -43,30 +43,30 @@ done
 
 ```bash
 cd ~/refugee-clean-test
-bash Staff-Portal-Hub/setup/install.sh --branch preprod-setup 2>&1 | tee 01-install-run1.log
+bash Staff-Portal-Hub/setup/install.sh --branch failures-and-fixes 2>&1 | tee 01-install-run1.log
 ```
 
 ## 2. Second Install Run (Idempotency)
 
 ```bash
-bash Staff-Portal-Hub/setup/install.sh --branch preprod-setup 2>&1 | tee 02-install-run2.log
+bash Staff-Portal-Hub/setup/install.sh --branch failures-and-fixes 2>&1 | tee 02-install-run2.log
 ```
 
 Expected: exits `0`, does not regenerate any existing `.env` password, leaves databases intact.
 
 ## 3. Update From an Older Commit (Spare VM Only)
 
-Keep `Refugee-Dashboard` on its expected branch (`preprod-setup`) and move **that branch** back one commit, keeping `origin` pointing at its bundle/remote containing the latest commit:
+Keep `Refugee-Dashboard` on its expected branch (`failures-and-fixes`) and move **that branch** back one commit, keeping `origin` pointing at its bundle/remote containing the latest commit:
 
 ```bash
 cd ~/refugee-clean-test/Refugee-Dashboard
 git rev-parse HEAD > /tmp/dash-target-sha.txt
-# Only on the spare VM! Keeps branch name 'preprod-setup' and moves it back 1 commit:
+# Only on the spare VM! Keeps branch name 'failures-and-fixes' and moves it back 1 commit:
 git reset --hard HEAD~1
 cd ~/refugee-clean-test
 
-bash Staff-Portal-Hub/setup/update.sh --branch preprod-setup --dry-run 2>&1 | tee 03-update-dryrun.log
-bash Staff-Portal-Hub/setup/update.sh --branch preprod-setup 2>&1 | tee 04-update.log
+bash Staff-Portal-Hub/setup/update.sh --branch failures-and-fixes --dry-run 2>&1 | tee 03-update-dryrun.log
+bash Staff-Portal-Hub/setup/update.sh --branch failures-and-fixes 2>&1 | tee 04-update.log
 ```
 
 Note: `update.sh` automatically re-execs from a temporary copy before pulling `Staff-Portal-Hub` so self-updates cannot break bash mid-run.
