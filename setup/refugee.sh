@@ -1,21 +1,33 @@
 #!/usr/bin/env bash
-# refugee.sh - one command to install OR update the whole refugee system.
-# Usage:  bash refugee.sh [--secure] [project-folder]
-# Safe to run again. Never deletes volumes, never stashes or discards code.
-# Demo data is seeded only for databases that did not exist before.
+# refugee.sh - one command to install, update, or manage the whole refugee system.
+# Usage:  bash refugee.sh [up|stop|status|logs <module>|reset|doctor] [--secure] [project-folder]
+# Safe to run again. Never deletes volumes (except explicit 'reset' with RESET confirmation),
+# never stashes or discards code. Demo data is seeded only for databases that did not exist before.
 # Set SECURE=1 (or pass --secure) to generate random secrets instead of demo defaults.
 
 main() {
 set -Eeuo pipefail
 umask 022
 
-local here script_dir target_dir=""
+local here script_dir cmd="up" mod_arg="" target_dir=""
 here="$PWD"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SECURE="${SECURE:-0}"
+
+if [[ "${1:-}" =~ ^(up|stop|status|logs|reset|doctor)$ ]]; then
+  cmd="$1"; shift
+  if [[ "$cmd" == "logs" && -n "${1:-}" && ! "${1:-}" =~ ^- ]]; then
+    mod_arg="$1"; shift
+  fi
+fi
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --secure) SECURE=1; shift ;;
+    -h|--help)
+      sed -n '2,6p' "${BASH_SOURCE[0]}"
+      exit 0
+      ;;
     -*) die "Unknown option: $1" ;;
     *) target_dir="$1"; shift ;;
   esac
@@ -31,6 +43,15 @@ REPO_BASE="${REPO_BASE:-https://github.com/REFUGEE-SYSTEM}"
 STATE="$ROOT/.refugee"; mkdir -p "$STATE/logs" "$STATE/backups"
 STAMP="$(date +%Y%m%d-%H%M%S)"; LOG="$STATE/logs/$STAMP.log"
 STEP="start"
+
+case "$cmd" in
+  stop)   cmd_stop; return 0 ;;
+  status) cmd_status; return 0 ;;
+  logs)   cmd_logs "$mod_arg"; return 0 ;;
+  reset)  cmd_reset; return 0 ;;
+  doctor) exec bash "$ROOT/Staff-Portal-Hub/setup/doctor.sh" --root "$ROOT" ;;
+esac
+
 exec > >(tee -a "$LOG") 2>&1
 trap 'on_error' ERR
 
@@ -56,6 +77,87 @@ echo "Still check by hand: create a test program and run one cycle in PBMS."
 say()  { printf '\n==== %s\n' "$*"; }
 die()  { printf '\n[STOPPED] %s\n' "$*" >&2; exit 1; }
 
+kv() { [[ -f "$1" ]] && sed -n "s/^$2=//p" "$1" | tail -n1 | tr -d "\"'\r" || true; }
+
+proj_of() {
+  local repo="$1" def="$2" p
+  p="$(kv "$ROOT/$repo/.env" COMPOSE_PROJECT_NAME)"
+  echo "${p:-$def}"
+}
+
+resolve_ctr() {
+  local proj="$1" svc="$2"
+  docker ps -a --filter "label=com.docker.compose.project=${proj}" --filter "label=com.docker.compose.service=${svc}" --format '{{.Names}}' | head -n 1
+}
+
+has_volume() { docker volume ls --format '{{.Name}}' | grep -E "(^|_)$1\$" >/dev/null; }
+
+repo_for_module() {
+  case "$1" in
+    registry|Refugee-Registry)     echo "Refugee-Registry" ;;
+    pbms|Refugee-PBMS)             echo "Refugee-PBMS" ;;
+    bridge|Refugee-G2P-Bridge)     echo "Refugee-G2P-Bridge" ;;
+    spar|Refugee-SPAR)             echo "Refugee-SPAR" ;;
+    dashboard|Refugee-Dashboard)   echo "Refugee-Dashboard" ;;
+    portal|Staff-Portal-Hub)       echo "Staff-Portal-Hub" ;;
+    *) die "Unknown module '$1'. Use: registry, pbms, bridge, spar, dashboard, portal" ;;
+  esac
+}
+
+cmd_stop() {
+  say "Stopping Staff Portal Hub and all Docker stacks"
+  if [[ -f "$STATE/portal.pid" ]]; then
+    kill -- "-$(cat "$STATE/portal.pid")" 2>/dev/null || true
+    rm -f "$STATE/portal.pid"
+  fi
+  local r
+  for r in Refugee-Dashboard Refugee-PBMS Refugee-G2P-Bridge Refugee-SPAR Refugee-Registry; do
+    [[ -d "$ROOT/$r" ]] && (cd "$ROOT/$r" && docker compose down) || true
+  done
+}
+
+cmd_status() {
+  local r
+  for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard; do
+    echo "=== $r ==="
+    [[ -d "$ROOT/$r" ]] && (cd "$ROOT/$r" && docker compose ps) || echo "missing"
+  done
+  echo "=== Staff-Portal-Hub (:5173) ==="
+  local code
+  code="$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 3 http://localhost:5173 || echo 000)"
+  echo "http://localhost:5173 -> HTTP $code"
+}
+
+cmd_logs() {
+  local mod="${1:-}"
+  [[ -n "$mod" ]] || die "Usage: bash refugee.sh logs <registry|pbms|bridge|spar|dashboard|portal>"
+  local repo
+  repo="$(repo_for_module "$mod")"
+  if [[ "$repo" == "Staff-Portal-Hub" ]]; then
+    [[ -f "$STATE/logs/portal.log" ]] && tail -n 100 -f "$STATE/logs/portal.log" || die "No portal.log found"
+  else
+    (cd "$ROOT/$repo" && docker compose logs --tail 100 -f)
+  fi
+}
+
+cmd_reset() {
+  echo "WARNING: This will stop all containers and DELETE all Refugee database volumes under $ROOT."
+  printf 'Type RESET to confirm: '
+  local ans=""
+  read -r ans
+  [[ "$ans" == "RESET" ]] || die "Aborted (did not type RESET)."
+  if [[ -f "$STATE/portal.pid" ]]; then
+    kill -- "-$(cat "$STATE/portal.pid")" 2>/dev/null || true
+    rm -f "$STATE/portal.pid"
+  fi
+  local r
+  for r in Refugee-Dashboard Refugee-PBMS Refugee-G2P-Bridge Refugee-SPAR Refugee-Registry; do
+    [[ -d "$ROOT/$r" ]] && (cd "$ROOT/$r" && docker compose down -v) || true
+  done
+  rm -f "$STATE/seed-pbms" "$STATE/seed-spar" "$STATE/seed-bridge"
+  echo "Reset complete."
+}
+
 on_error() {
   local rc=$?
   trap - ERR
@@ -68,10 +170,6 @@ on_error() {
   echo "Send these files (check them for passwords first): $STATE/logs/$STAMP*"
   exit "$rc"
 }
-
-kv() { [[ -f "$1" ]] && sed -n "s/^$2=//p" "$1" | tail -n1 | tr -d "\"'\r" || true; }
-
-has_volume() { docker volume ls --format '{{.Name}}' | grep -E "(^|_)$1\$" >/dev/null; }
 
 check_tools() {
   STEP="check tools"; say "Checking tools"
@@ -163,6 +261,36 @@ if add:
 PY
 }
 
+sync_keycloak_password() {
+  python3 - "$ROOT" <<'PY'
+import os, re, sys
+root = sys.argv[1]
+text = open(os.path.join(root, "Refugee-Registry/.env"), encoding="utf-8").read()
+m = re.search(r'^REFUGEE_KEYCLOAK_ADMIN_PASSWORD=(.*)$', text, re.M)
+pw = m.group(1).strip() if m else ""
+if not pw or "CHANGE_ME" in pw:
+    raise SystemExit("REFUGEE_KEYCLOAK_ADMIN_PASSWORD is not set in Refugee-Registry/.env")
+for path, pairs in [
+    ("Refugee-PBMS/.env", [("PBMS_KEYCLOAK_ADMIN_PASSWORD", pw)]),
+    ("Staff-Portal-Hub/Portal_hub/.env", [("KEYCLOAK_ADMIN", "admin"), ("KEYCLOAK_ADMIN_PASSWORD", pw)]),
+]:
+    p = os.path.join(root, path)
+    if not os.path.isfile(p):
+        continue
+    body = open(p, encoding="utf-8").read()
+    for k, val in pairs:
+        if k == "KEYCLOAK_ADMIN":
+            body, n = re.subn(rf'^#\s*{k}=.*$', f"{k}={val}", body, flags=re.M)
+            if not n and not re.search(rf'^{k}=.+$', body, flags=re.M):
+                body += f"\n{k}={val}\n"
+        else:
+            body, n = re.subn(rf'^#? ?{k}=.*$', lambda _: f"{k}={val}", body, flags=re.M)
+            if not n:
+                body += f"\n{k}={val}\n"
+    open(p, "w", encoding="utf-8").write(body)
+PY
+}
+
 prepare_env() {
   STEP="env files"; say "Preparing .env files"
   guard_env Refugee-Registry refugee_postgres_data POSTGRES_PASSWORD
@@ -170,7 +298,7 @@ prepare_env() {
   guard_env Refugee-SPAR refugee_spar_postgres_data SPAR_DB_PASSWORD
   guard_env Refugee-G2P-Bridge refugee_bridge_postgres_data BRIDGE_DB_PASSWORD
 
-  local r is_new vol_exists
+  local r vol_exists
   local -A WAS_NEW=()
   for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard; do
     STEP="env: $r"
@@ -231,13 +359,15 @@ for line in lines:
     k, v = m.group(1), m.group(2).strip()
     is_placeholder = (v == "" and is_secret_key(k)) or ("CHANGE_ME" in v)
 
-    # Never alter an existing DB password when its volume already exists
     if k == db_key and vol_exists:
         out.append(line)
         continue
 
     if secure:
-        # In SECURE=1 mode, fill missing/placeholder values AND replace demo "admin" on NEW .env
+        if k == "SPAR_DEMO_AUTOSYNC" and is_new:
+            out.append("SPAR_DEMO_AUTOSYNC=false\n")
+            changed = True
+            continue
         if is_placeholder or (is_new and is_secret_key(k) and v == "admin"):
             new_val = str(uuid.uuid4()) if is_uuid_key(k, v) else gen_secret()
             out.append(f"{k}={new_val}\n")
@@ -245,13 +375,11 @@ for line in lines:
         else:
             out.append(line)
     else:
-        # Demo mode: fill on NEW .env (for secret/password keys) OR if empty/CHANGE_ME
         if is_uuid_key(k, v):
             if is_placeholder:
                 out.append(f"{k}={uuid.uuid4()}\n")
                 changed = True
             elif is_new:
-                # Keep valid UUID generated by init-env.sh
                 try:
                     uuid.UUID(v)
                     out.append(line)
@@ -276,45 +404,24 @@ PY
   done
 
   STEP="env: shared Keycloak password"
-  python3 - "$ROOT" <<'PY'
-import os, re, sys
-root = sys.argv[1]
-text = open(os.path.join(root, "Refugee-Registry/.env"), encoding="utf-8").read()
-m = re.search(r'^REFUGEE_KEYCLOAK_ADMIN_PASSWORD=(.*)$', text, re.M)
-pw = m.group(1).strip() if m else ""
-if not pw or "CHANGE_ME" in pw:
-    raise SystemExit("REFUGEE_KEYCLOAK_ADMIN_PASSWORD is not set in Refugee-Registry/.env")
-for path, pairs in [
-    ("Refugee-PBMS/.env", [("PBMS_KEYCLOAK_ADMIN_PASSWORD", pw)]),
-    ("Staff-Portal-Hub/Portal_hub/.env", [("KEYCLOAK_ADMIN", "admin"), ("KEYCLOAK_ADMIN_PASSWORD", pw)]),
-]:
-    p = os.path.join(root, path)
-    body = open(p, encoding="utf-8").read()
-    for k, val in pairs:
-        if k == "KEYCLOAK_ADMIN":
-            # Only uncomment/set if commented or placeholder; preserve custom non-empty user
-            body, n = re.subn(rf'^#\s*{k}=.*$', f"{k}={val}", body, flags=re.M)
-            if not n and not re.search(rf'^{k}=.+$', body, flags=re.M):
-                body += f"\n{k}={val}\n"
-        else:
-            body, n = re.subn(rf'^#? ?{k}=.*$', lambda _: f"{k}={val}", body, flags=re.M)
-            if not n:
-                body += f"\n{k}={val}\n"
-    open(p, "w", encoding="utf-8").write(body)
-PY
+  sync_keycloak_password
 }
 
 backup() {
   STEP="backup"; say "Backing up existing databases"
-  local spec proj user vol ctr out n
-  for spec in registry:postgres:refugee_postgres_data pbms:pbmsuser:refugee_pbms_postgres_data \
-              spar:sparuser:refugee_spar_postgres_data g2p-bridge:bridgeuser:refugee_bridge_postgres_data; do
-    IFS=: read -r proj user vol <<< "$spec"
+  local spec repo def_proj user vol proj ctr out n
+  for spec in \
+    Refugee-Registry:refugee-registry:postgres:refugee_postgres_data \
+    Refugee-PBMS:refugee-pbms:pbmsuser:refugee_pbms_postgres_data \
+    Refugee-SPAR:refugee-spar:sparuser:refugee_spar_postgres_data \
+    Refugee-G2P-Bridge:refugee-g2p-bridge:bridgeuser:refugee_bridge_postgres_data; do
+    IFS=: read -r repo def_proj user vol <<< "$spec"
     has_volume "$vol" || continue
-    ctr="refugee-$proj-postgres-1"
-    STEP="backup: $ctr"
-    if ! docker inspect "$ctr" >/dev/null 2>&1; then
-      echo "[WARN] $ctr does not exist; its data volume is kept but not backed up."
+    proj="$(proj_of "$repo" "$def_proj")"
+    ctr="$(resolve_ctr "$proj" postgres)"
+    STEP="backup: $repo"
+    if [[ -z "$ctr" ]]; then
+      echo "[WARN] No postgres container found for project '$proj'; its data volume is kept but not backed up."
       continue
     fi
     docker start "$ctr" >/dev/null
@@ -338,47 +445,67 @@ start_modules() {
 
 run_in() { STEP="$1: $2"; say "$STEP"; (cd "$ROOT/$1" && bash "scripts/$2" "${@:3}"); }
 
+grants() {
+  STEP="grants"; say "Applying cross-repo read-only grants"
+  local reg_proj pbms_proj spar_proj bridge_proj
+  reg_proj="$(proj_of Refugee-Registry refugee-registry)"
+  pbms_proj="$(proj_of Refugee-PBMS refugee-pbms)"
+  spar_proj="$(proj_of Refugee-SPAR refugee-spar)"
+  bridge_proj="$(proj_of Refugee-G2P-Bridge refugee-g2p-bridge)"
+
+  REGISTRY_COMPOSE_PROJECT="$reg_proj" PBMS_COMPOSE_PROJECT="$pbms_proj" \
+    run_in Refugee-PBMS grant-registry-readonly.sh "$reg_proj"
+
+  REGISTRY_COMPOSE_PROJECT="$reg_proj" PBMS_COMPOSE_PROJECT="$pbms_proj" \
+    run_in Refugee-G2P-Bridge grant-bridge-readonly.sh
+
+  local g
+  for g in dashboard-readonly beneficiaries-readonly bridge-readonly dashboard-deliveries dashboard-inkind; do
+    REGISTRY_COMPOSE_PROJECT="$reg_proj" PBMS_COMPOSE_PROJECT="$pbms_proj" \
+      SPAR_COMPOSE_PROJECT="$spar_proj" BRIDGE_COMPOSE_PROJECT="$bridge_proj" \
+      run_in Refugee-Dashboard "grant-$g.sh"
+  done
+
+  run_in Refugee-Registry grant-location-readonly.sh
+}
+
 post_setup() {
   run_in Refugee-G2P-Bridge create-delivery-confirmations-table.sh
   run_in Refugee-G2P-Bridge create-delivery-confirmations-summary-view.sh
 
-  local reg="$ROOT/Refugee-Registry/.env" pb="$ROOT/Refugee-PBMS/.env" proj
-  proj="$(kv "$reg" COMPOSE_PROJECT_NAME)"
-  run_in Refugee-PBMS grant-registry-readonly.sh "${proj:-refugee-registry}"
-
   if [[ -f "$STATE/seed-bridge" ]]; then
-    run_in Refugee-G2P-Bridge seed-demo.sh; rm "$STATE/seed-bridge"
+    run_in Refugee-G2P-Bridge seed-demo.sh; rm -f "$STATE/seed-bridge"
   fi
+  if [[ -f "$STATE/seed-pbms" ]]; then
+    run_in Refugee-PBMS seed-programs.sh; rm -f "$STATE/seed-pbms"
+  fi
+
+  grants
+
   if [[ -f "$STATE/seed-spar" ]]; then
-    local u pw db port
+    local reg="$ROOT/Refugee-Registry/.env" pb="$ROOT/Refugee-PBMS/.env" u pw db port
     u="$(kv "$pb" PBMS_SR_DB_USER)"; pw="$(kv "$pb" PBMS_SR_DB_PASSWORD)"
     db="$(kv "$pb" PBMS_SR_DB_NAME)"; port="$(kv "$reg" REFUGEE_POSTGRES_PORT)"
     REGISTRY_RO_DSN="postgresql://${u:-pbms_reader}:${pw}@host.docker.internal:${port:-5535}/${db:-refugee_registry_db}" \
       run_in Refugee-SPAR seed-demo.sh
-    rm "$STATE/seed-spar"
-  fi
-  if [[ -f "$STATE/seed-pbms" ]]; then
-    run_in Refugee-PBMS seed-programs.sh; rm "$STATE/seed-pbms"
+    rm -f "$STATE/seed-spar"
   fi
 
-  run_in Refugee-G2P-Bridge grant-bridge-readonly.sh
-  local g
-  for g in dashboard-readonly beneficiaries-readonly bridge-readonly dashboard-deliveries dashboard-inkind; do
-    run_in Refugee-Dashboard "grant-$g.sh"
-  done
-  run_in Refugee-Registry grant-location-readonly.sh
+  STEP="keycloak: pbms"; say "Syncing PBMS Keycloak client & roles"
+  (cd "$ROOT/Refugee-PBMS" && python3 scripts/setup-keycloak.py)
+  sync_keycloak_password
 }
 
 portal() {
   STEP="portal"; say "Setting up the portal"
   cd "$ROOT/Staff-Portal-Hub/Portal_hub"
-  # Stop our own earlier dev server so it picks up the new code.
   if [[ -f "$STATE/portal.pid" ]]; then
     kill -- "-$(cat "$STATE/portal.pid")" 2>/dev/null || true
-    rm "$STATE/portal.pid"; sleep 2
+    rm -f "$STATE/portal.pid"; sleep 2
   fi
   npm ci --no-audit --no-fund
   node scripts/setup-keycloak.mjs
+  sync_keycloak_password
   if curl --noproxy '*' -s -o /dev/null --max-time 3 http://localhost:5173; then
     echo "[INFO] Something already serves port 5173; leaving it running."
   else
