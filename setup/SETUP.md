@@ -1,9 +1,9 @@
-# Refugee System — Unified Setup Guide (`failures-and-fixes`)
+# Refugee System — Unified Setup Guide
 
 One guide to bring up all 6 repositories together on a fresh machine with no manual fixes:
 `Refugee-Registry`, `Refugee-PBMS`, `Refugee-G2P-Bridge`, `Refugee-SPAR`, `Refugee-Dashboard`, and `Staff-Portal-Hub` (`Portal_hub/`).
 
-All setup scripts live in **`Staff-Portal-Hub/setup/`** (no separate setup repository).
+All setup scripts live in **`Staff-Portal-Hub/setup/`**.
 
 ---
 
@@ -18,9 +18,27 @@ All setup scripts live in **`Staff-Portal-Hub/setup/`** (no separate setup repos
 ├── Refugee-Dashboard/
 └── Staff-Portal-Hub/
     ├── Portal_hub/          # Staff Portal Hub React/Vite app
-    └── setup/               # install.sh, update.sh, doctor.sh, check-prereqs,
-                             # setup-all, smoke-all, test-program-cycle.sh, docs, patches
+    └── setup/               # refugee.sh, doctor.sh, test-program-cycle.sh, SETUP.md, registry.env.demo
 ```
+
+---
+
+## Commands
+
+### Unified (`Staff-Portal-Hub/setup/`)
+- `bash Staff-Portal-Hub/setup/refugee.sh` (or `up`) — Install or update all 6 repos, generate `.env` (demo `admin`/`admin` by default; pass `--secure` or `SECURE=1` for random secrets), back up DBs, start stacks, apply grants & seeds, start Portal Hub, and verify endpoints.
+- `bash Staff-Portal-Hub/setup/refugee.sh stop` — Stop Portal Hub and all Docker stacks (keeps volumes).
+- `bash Staff-Portal-Hub/setup/refugee.sh status` — Show status of all stacks and Portal Hub.
+- `bash Staff-Portal-Hub/setup/refugee.sh logs <registry|pbms|bridge|spar|dashboard|portal>` — Tail service logs.
+- `bash Staff-Portal-Hub/setup/refugee.sh reset` — Stop stacks and wipe volumes (requires typing `RESET`).
+- `bash Staff-Portal-Hub/setup/refugee.sh doctor` (or `bash Staff-Portal-Hub/setup/doctor.sh`) — Read-only diagnostics with a redacted report.
+- `bash Staff-Portal-Hub/setup/test-program-cycle.sh --test-env --i-confirm-example-bank-only` — On-request PBMS test cycle against `EXAMPLE-BANK` only.
+
+### Per-Repo (Kept)
+- `scripts/init-env.sh`, `scripts/up.sh`, `scripts/smoke-test.sh` (where present)
+- PBMS: `scripts/setup-keycloak.py`, `scripts/seed-programs.sh`, `scripts/seed-uganda-master-data.sh`
+- Bridge: `scripts/demo-confirm-deliveries.sh`
+- Portal Hub: `Portal_hub/scripts/setup-keycloak.mjs`
 
 ---
 
@@ -50,19 +68,11 @@ All setup scripts live in **`Staff-Portal-Hub/setup/`** (no separate setup repos
 Clone all 6 repositories into one parent directory (or let `install.sh --clone-base` clone them after cloning `Staff-Portal-Hub`):
 
 ```bash
-# Option A: clone Staff-Portal-Hub first, then let install.sh clone the rest
+# Clone Staff-Portal-Hub first, then let refugee.sh clone & start the rest
 mkdir -p ~/refugee-system && cd ~/refugee-system
-git clone --branch failures-and-fixes <STAFF_PORTAL_HUB_URL> Staff-Portal-Hub
+git clone --branch develop <STAFF_PORTAL_HUB_URL> Staff-Portal-Hub
 bash Staff-Portal-Hub/setup/refugee.sh
 
-# Option B: all 6 repos already cloned as siblings
-bash Staff-Portal-Hub/setup/check-prereqs
-bash Staff-Portal-Hub/setup/install.sh
-
-# Start the Staff Portal Hub UI (in a separate terminal)
-cd Staff-Portal-Hub/Portal_hub
-npm ci
-npm run dev
 # Open http://localhost:5173 (must use localhost for Keycloak PKCE)
 ```
 
