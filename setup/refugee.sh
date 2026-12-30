@@ -80,8 +80,9 @@ die()  { printf '\n[STOPPED] %s\n' "$*" >&2; exit 1; }
 kv() { [[ -f "$1" ]] && sed -n "s/^$2=//p" "$1" | tail -n1 | tr -d "\"'\r" || true; }
 
 proj_of() {
-  local repo="$1" def="$2" p
-  p="$(kv "$ROOT/$repo/.env" COMPOSE_PROJECT_NAME)"
+  local repo="$1" def="$2" p=""
+  [[ -f "$ROOT/$repo/.env" ]] && p="$(kv "$ROOT/$repo/.env" COMPOSE_PROJECT_NAME)"
+  [[ -z "$p" && -f "$ROOT/$repo/.env.example" ]] && p="$(kv "$ROOT/$repo/.env.example" COMPOSE_PROJECT_NAME)"
   echo "${p:-$def}"
 }
 
@@ -90,7 +91,10 @@ resolve_ctr() {
   docker ps -a --filter "label=com.docker.compose.project=${proj}" --filter "label=com.docker.compose.service=${svc}" --format '{{.Names}}' | head -n 1
 }
 
-has_volume() { docker volume ls --format '{{.Name}}' | grep -E "(^|_)$1\$" >/dev/null; }
+has_volume() {
+  local proj="$1" vol="$2"
+  docker volume ls --filter "label=com.docker.compose.project=${proj}" --format '{{.Name}}' | grep -E "(^|_)${vol}\$" >/dev/null
+}
 
 repo_for_module() {
   case "$1" in
@@ -215,25 +219,25 @@ get_code() {
   done
 }
 
-# A database without a volume is new: remember to seed it, even if this run fails.
+# A database without a volume for THIS compose project is new: remember to seed it.
 note_new_databases() {
   STEP="detect new databases"
-  has_volume refugee_pbms_postgres_data   || touch "$STATE/seed-pbms"
-  has_volume refugee_spar_postgres_data   || touch "$STATE/seed-spar"
-  has_volume refugee_bridge_postgres_data || touch "$STATE/seed-bridge"
+  has_volume "$(proj_of Refugee-PBMS refugee-pbms)" refugee_pbms_postgres_data       || touch "$STATE/seed-pbms"
+  has_volume "$(proj_of Refugee-SPAR refugee-spar)" refugee_spar_postgres_data       || touch "$STATE/seed-spar"
+  has_volume "$(proj_of Refugee-G2P-Bridge refugee-g2p-bridge)" refugee_bridge_postgres_data || touch "$STATE/seed-bridge"
 }
 
 guard_env() {
-  local repo="$1" vol="$2" db_key="${3:-}"
+  local repo="$1" proj="$2" vol="$3" db_key="${4:-}"
   local env_file="$ROOT/$repo/.env"
-  if has_volume "$vol"; then
+  if has_volume "$proj" "$vol"; then
     [[ -f "$env_file" ]] ||
       die "$repo/.env is missing but its database already exists. Restore your old .env file."
     if [[ -n "$db_key" ]]; then
       local val
       val="$(kv "$env_file" "$db_key")"
       if [[ -z "$val" || "$val" == *CHANGE_ME* ]]; then
-        die "$db_key is empty or a placeholder in $repo/.env, but database volume '$vol' already exists. Put the old password back."
+        die "$db_key is empty or a placeholder in $repo/.env, but database volume '$vol' (project '$proj') already exists. Put the old password back."
       fi
     fi
   fi
@@ -293,10 +297,10 @@ PY
 
 prepare_env() {
   STEP="env files"; say "Preparing .env files"
-  guard_env Refugee-Registry refugee_postgres_data POSTGRES_PASSWORD
-  guard_env Refugee-PBMS refugee_pbms_postgres_data PBMS_DB_PASSWORD
-  guard_env Refugee-SPAR refugee_spar_postgres_data SPAR_DB_PASSWORD
-  guard_env Refugee-G2P-Bridge refugee_bridge_postgres_data BRIDGE_DB_PASSWORD
+  guard_env Refugee-Registry "$(proj_of Refugee-Registry refugee-registry)" refugee_postgres_data POSTGRES_PASSWORD
+  guard_env Refugee-PBMS "$(proj_of Refugee-PBMS refugee-pbms)" refugee_pbms_postgres_data PBMS_DB_PASSWORD
+  guard_env Refugee-SPAR "$(proj_of Refugee-SPAR refugee-spar)" refugee_spar_postgres_data SPAR_DB_PASSWORD
+  guard_env Refugee-G2P-Bridge "$(proj_of Refugee-G2P-Bridge refugee-g2p-bridge)" refugee_bridge_postgres_data BRIDGE_DB_PASSWORD
 
   local r vol_exists
   local -A WAS_NEW=()
@@ -323,11 +327,17 @@ prepare_env() {
     [Refugee-SPAR]="SPAR_DB_PASSWORD"
     [Refugee-G2P-Bridge]="BRIDGE_DB_PASSWORD"
   )
+  local -A DEFPROJ_FOR=(
+    [Refugee-Registry]="refugee-registry"
+    [Refugee-PBMS]="refugee-pbms"
+    [Refugee-SPAR]="refugee-spar"
+    [Refugee-G2P-Bridge]="refugee-g2p-bridge"
+  )
   for r in Refugee-Registry Refugee-SPAR Refugee-G2P-Bridge Refugee-PBMS Refugee-Dashboard Portal_hub; do
     local env_target="$ROOT/$r/.env"
     [[ "$r" == "Portal_hub" ]] && env_target="$ROOT/Staff-Portal-Hub/Portal_hub/.env"
     vol_exists=0
-    if [[ -n "${VOL_FOR[$r]:-}" ]] && has_volume "${VOL_FOR[$r]}"; then
+    if [[ -n "${VOL_FOR[$r]:-}" ]] && has_volume "$(proj_of "$r" "${DEFPROJ_FOR[$r]}")" "${VOL_FOR[$r]}"; then
       vol_exists=1
     fi
     python3 - "$env_target" "${WAS_NEW[$r]}" "$SECURE" "$vol_exists" "${DBKEY_FOR[$r]:-}" <<'PY'
@@ -405,6 +415,28 @@ PY
 
   STEP="env: shared Keycloak password"
   sync_keycloak_password
+
+  STEP="env: sync SPAR REGISTRY_RO_DSN"
+  local spar_env="$ROOT/Refugee-SPAR/.env" pbms_env="$ROOT/Refugee-PBMS/.env" reg_env="$ROOT/Refugee-Registry/.env"
+  if [[ -f "$spar_env" && -f "$pbms_env" ]] && [[ "$(kv "$spar_env" SPAR_DEMO_AUTOSYNC)" == "true" ]]; then
+    local sr_u sr_pw sr_db reg_p dsn
+    sr_u="$(kv "$pbms_env" PBMS_SR_DB_USER)"; sr_u="${sr_u:-pbms_reader}"
+    sr_pw="$(kv "$pbms_env" PBMS_SR_DB_PASSWORD)"
+    sr_db="$(kv "$pbms_env" PBMS_SR_DB_NAME)"; sr_db="${sr_db:-refugee_registry_db}"
+    reg_p="$(kv "$reg_env" REFUGEE_POSTGRES_PORT)"; reg_p="${reg_p:-5535}"
+    if [[ -n "$sr_pw" ]]; then
+      dsn="postgresql://${sr_u}:${sr_pw}@host.docker.internal:${reg_p}/${sr_db}"
+      python3 - "$spar_env" "$dsn" <<'PY'
+import re, sys
+p, dsn = sys.argv[1], sys.argv[2]
+txt = open(p, encoding="utf-8").read()
+txt, n = re.subn(r'^REGISTRY_RO_DSN=.*$', lambda _: f"REGISTRY_RO_DSN={dsn}", txt, flags=re.M)
+if not n:
+    txt += f"\nREGISTRY_RO_DSN={dsn}\n"
+open(p, "w", encoding="utf-8").write(txt)
+PY
+    fi
+  fi
 }
 
 backup() {
@@ -416,8 +448,8 @@ backup() {
     Refugee-SPAR:refugee-spar:sparuser:refugee_spar_postgres_data \
     Refugee-G2P-Bridge:refugee-g2p-bridge:bridgeuser:refugee_bridge_postgres_data; do
     IFS=: read -r repo def_proj user vol <<< "$spec"
-    has_volume "$vol" || continue
     proj="$(proj_of "$repo" "$def_proj")"
+    has_volume "$proj" "$vol" || continue
     ctr="$(resolve_ctr "$proj" postgres)"
     STEP="backup: $repo"
     if [[ -z "$ctr" ]]; then
